@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import XCTest
 @testable import Dimmer
 
@@ -126,4 +127,147 @@ final class AccessibilityTests: XCTestCase {
         XCTAssertEqual(reloaded.snap.zoneLow, 30)
         XCTAssertEqual(reloaded.snap.zoneHigh, 70)
     }
+
+    @MainActor
+    func testLaneSwitchesExposeLiveReadingsToVoiceOverWithoutRedrawingLaneBox() throws {
+        let previousLanguage = L10n.testLanguage
+        L10n.testLanguage = "en-GB"
+        defer { L10n.testLanguage = previousLanguage }
+
+        let app = NSApplication.shared
+        app.setActivationPolicy(.accessory)
+        app.finishLaunching()
+        let pid = getpid()
+        let answered = expectation(description: "AX server answered")
+        nonisolated(unsafe) var axError = AXError.success
+        DispatchQueue.global().async {
+            var windows: CFTypeRef?
+            axError = AXUIElementCopyAttributeValue(AXUIElementCreateApplication(pid), kAXWindowsAttribute as CFString, &windows)
+            answered.fulfill()
+        }
+        wait(for: [answered], timeout: 5)
+        XCTAssertEqual(axError, .success, "AX server query failed with \(axError.rawValue)")
+
+        let suite = "LaneVoiceOverTests-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let controller = DimmerController(defaults: defaults)
+        controller.simulateSensorAvailability(.available)
+        controller.dimsKeyboard = true
+        controller.dimsScreen = true
+        let features = DimmerFeatures(defaults: defaults, overlay: SilentAccessibilityOverlay())
+        defer { features.stop() }
+        features.privacyEnabled = true
+        features.angleBlurEnabled = true
+        let history = SettingsHistory(controller: controller, features: features)
+
+        let view = VStack(alignment: .leading) {
+            ForEach(AxisLane.allCases, id: \.self) { lane in
+                LaneBox(lane: lane, controller: controller, features: features, history: history) {
+                    EmptyView()
+                }
+            }
+        }
+        .frame(width: 640)
+
+        let host = NSHostingView(rootView: view)
+        let window = NSWindow(contentRect: NSRect(x: -10000, y: -10000, width: 640, height: 600),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        window.orderFront(nil)
+        defer { window.close() }
+
+        func drainAndDisplay() {
+            for _ in 0..<4 { RunLoop.main.run(mode: .default, before: Date(timeIntervalSinceNow: 0.005)) }
+            host.layoutSubtreeIfNeeded()
+            host.displayIfNeeded()
+        }
+
+        func poll(_ angle: Double) {
+            controller.simulatePoll((sample: LidSample(angle: angle, time: ProcessInfo.processInfo.systemUptime),
+                                     angle: angle, brightness: 0.5, written: nil, displayBrightness: 0.8,
+                                     displayStatus: L10n.string("Dimmer leaves automatic brightness unchanged."),
+                                     keyboardStatus: nil))
+            features.setLidAngle(angle)
+            drainAndDisplay()
+        }
+
+        func switchValues() -> [String: String] {
+            var values: [String: String] = [:]
+            var visited = Set<ObjectIdentifier>()
+            func visit(_ element: Any) {
+                guard let object = element as? NSObject else { return }
+                guard visited.insert(ObjectIdentifier(object)).inserted else { return }
+                func read(_ name: String) -> Any? {
+                    let selector = NSSelectorFromString(name)
+                    return object.responds(to: selector) ? object.perform(selector)?.takeUnretainedValue() : nil
+                }
+                func text(_ value: Any?) -> String? {
+                    (value as? NSAttributedString)?.string ?? value as? String
+                }
+                let role = read("accessibilityRole") as? String
+                let subrole = read("accessibilitySubrole") as? String
+                if object is NSSwitch || role == NSAccessibility.Role.checkBox.rawValue || subrole == NSAccessibility.Subrole.switch.rawValue {
+                    let name = text(read("accessibilityLabel")) ?? text(read("accessibilityTitle")) ?? "<\(type(of: object))>"
+                    let description = text(read("accessibilityValueDescription"))
+                    let valueText = text(read("accessibilityValue")) ?? (read("accessibilityValue").map { "\($0)" })
+                    let combined = [description, valueText].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")
+                    values[name] = combined
+                }
+                for child in read("accessibilityChildren") as? [Any] ?? [] { visit(child) }
+                if let view = object as? NSView {
+                    for subview in view.subviews { visit(subview) }
+                }
+            }
+            visit(host)
+            return values
+        }
+
+        poll(84)
+        let expectedAt84: [(String, String)] = [
+            ("Dim the keyboard", AxisLane.keyboard.live(controller: controller, features: features, reading: controller.reading, lanes: features.laneReading)),
+            ("Dim the screen too", AxisLane.screen.live(controller: controller, features: features, reading: controller.reading, lanes: features.laneReading)),
+            ("Blur when the lid is snapped into the zone", AxisLane.privacy.live(controller: controller, features: features, reading: controller.reading, lanes: features.laneReading)),
+            ("Blur the screen as the lid closes", AxisLane.blur.live(controller: controller, features: features, reading: controller.reading, lanes: features.laneReading)),
+        ]
+        let at84 = switchValues()
+        for (label, expected) in expectedAt84 {
+            let actual = try XCTUnwrap(at84[label], "Missing switch \(label); found: \(at84)")
+            XCTAssertTrue(actual.hasPrefix("on, "), "Switch \(label) value '\(actual)' must say it is on")
+            XCTAssertTrue(actual.contains(expected), "Switch \(label) value '\(actual)' must contain '\(expected)'")
+        }
+
+        BodyCount.reset()
+        poll(110)
+        for lane in AxisLane.allCases {
+            XCTAssertEqual(BodyCount.counts["LaneBox.\(lane)", default: 0], 0)
+            XCTAssertEqual(BodyCount.counts["LaneHeader.\(lane)", default: 0], 0)
+        }
+        let expectedAt110: [(String, String)] = [
+            ("Dim the keyboard", AxisLane.keyboard.live(controller: controller, features: features, reading: controller.reading, lanes: features.laneReading)),
+            ("Dim the screen too", AxisLane.screen.live(controller: controller, features: features, reading: controller.reading, lanes: features.laneReading)),
+            ("Blur when the lid is snapped into the zone", AxisLane.privacy.live(controller: controller, features: features, reading: controller.reading, lanes: features.laneReading)),
+            ("Blur the screen as the lid closes", AxisLane.blur.live(controller: controller, features: features, reading: controller.reading, lanes: features.laneReading)),
+        ]
+        let at110 = switchValues()
+        for (label, expected) in expectedAt110 {
+            let actual = try XCTUnwrap(at110[label], "Missing switch \(label); found: \(at110)")
+            XCTAssertTrue(actual.hasPrefix("on, "), "Switch \(label) value '\(actual)' must say it is on")
+            XCTAssertTrue(actual.contains(expected), "Switch \(label) value '\(actual)' must contain '\(expected)'")
+        }
+
+        controller.dimsKeyboard = false
+        drainAndDisplay()
+        let keyboardOff = try XCTUnwrap(switchValues()["Dim the keyboard"])
+        XCTAssertTrue(keyboardOff.hasPrefix("off"), "Switch value '\(keyboardOff)' must say it is off")
+    }
+}
+
+@MainActor
+private final class SilentAccessibilityOverlay: PrivacyBlurOverlay {
+    func update(privacyBlur: Bool, strength: Double, smoke: Double, reduceTransparency: Bool) {}
+    func describe() -> String { "" }
+    func stop() {}
 }

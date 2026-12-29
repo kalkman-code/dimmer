@@ -34,7 +34,7 @@ final class LocalizationTests: XCTestCase {
             "Milliseconds unit", "Degrees per second unit", "Unavailable readout",
             "Dimming keeps running. Open Dimmer from Applications or Spotlight to bring Settings back, where Show in menu bar puts the icon back.",
             "How long the veil takes to fade once it clears.",
-            "Screen and privacy control continue. Pause and resume to reconnect the keyboard."
+            "Keyboard dimming failed; retrying automatically. Screen and privacy control continue."
         ]
         let stringsURL = try XCTUnwrap(L10n.bundle.url(forResource: "Localizable", withExtension: "strings", subdirectory: "en-GB.lproj"))
         let stringsData = try Data(contentsOf: stringsURL)
@@ -136,6 +136,55 @@ final class LocalizationTests: XCTestCase {
                 }
             }
         }
+    }
+
+    // JSON parsers keep one of two equal keys without complaint, so a duplicate hides a second, different translation.
+    func testCatalogueHasNoDuplicateKeys() throws {
+        let text = try String(contentsOf: root.appending(path: "Sources/Dimmer/Resources/Localizable.xcstrings"), encoding: .utf8)
+        var seen = Set<String>()
+        var count = 0
+        // Keys sit at four spaces of indent; the catalogue holds both `"key" : {` and `"key": {`.
+        for line in text.split(separator: "\n") where line.hasPrefix("    \"") && line.hasSuffix("{") {
+            let key = line[..<line.lastIndex(of: "\"")!]
+            count += 1
+            XCTAssertTrue(seen.insert(String(key)).inserted, "Duplicate catalogue key: \(key)")
+        }
+        let catalogue = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any])
+        XCTAssertEqual(count, try XCTUnwrap(catalogue["strings"] as? [String: Any]).count, "The line scan must see every key")
+    }
+
+    // German addresses the reader as du throughout; the formal Sie forms are capitalised, so they can be told apart.
+    func testGermanUsesInformalAddressThroughout() throws {
+        let catalogue = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: root.appending(path: "Sources/Dimmer/Resources/Localizable.xcstrings"))) as? [String: Any])
+        let entries = try XCTUnwrap(catalogue["strings"] as? [String: [String: Any]])
+        let formal = try NSRegularExpression(pattern: #"\b(Sie|Ihnen|Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihres)\b"#)
+        for (key, entry) in entries {
+            let translations = try XCTUnwrap(entry["localizations"] as? [String: [String: Any]], key)
+            for unit in units(in: try XCTUnwrap(translations["de"], key)) {
+                let value = try XCTUnwrap(unit["value"], key)
+                XCTAssertNil(formal.firstMatch(in: value, range: NSRange(value.startIndex..., in: value)), "Formal address in: \(value)")
+            }
+        }
+    }
+
+    // A key missing from the catalogue shows its English text in every language. Keys built by interpolation
+    // are covered by the tests that render them; this one reads every literal key in Sources.
+    func testEveryLiteralKeyInSourcesHasACatalogueEntry() throws {
+        let catalogue = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: root.appending(path: "Sources/Dimmer/Resources/Localizable.xcstrings"))) as? [String: Any])
+        let keys = Set(try XCTUnwrap(catalogue["strings"] as? [String: Any]).keys)
+        let literal = try NSRegularExpression(pattern: #"L10n\.string\("((?:[^"\\]|\\.)*)"\)"#)
+        var checked = 0
+        let sources = try XCTUnwrap(FileManager.default.enumerator(at: root.appending(path: "Sources"), includingPropertiesForKeys: nil))
+        for case let file as URL in sources where file.pathExtension == "swift" {
+            let text = try String(contentsOf: file, encoding: .utf8)
+            for match in literal.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
+                let key = String(text[try XCTUnwrap(Range(match.range(at: 1), in: text))])
+                if key.contains("\\") { continue }
+                checked += 1
+                XCTAssertTrue(keys.contains(key), "\(file.lastPathComponent): no catalogue entry for \"\(key)\"")
+            }
+        }
+        XCTAssertGreaterThan(checked, 200)
     }
 
     func testCompiledTablesContainEveryKeyInEveryLanguage() throws {

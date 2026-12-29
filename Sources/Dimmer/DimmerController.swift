@@ -4,7 +4,12 @@ import Foundation
 import Observation
 import os
 
-private struct PollCancelled: Error {}
+// A poll cancelled mid-ramp has still read the lid. The sample travels with the cancellation so that snap
+// detection and the readouts do not lose it.
+struct PollCancelled: Error {
+    var sample: LidSample?
+    var angle: Double?
+}
 
 final class PollGeneration: @unchecked Sendable {
     private let lock = NSLock()
@@ -72,7 +77,7 @@ extension DisplayBrightness: DisplayBrightnessControlling {
     func restoreGamma() { Self.restoreGamma() }
 }
 
-typealias HardwarePoll = (sample: LidSample, angle: Double, brightness: Double, written: Double?,
+typealias HardwarePoll = (sample: LidSample, angle: Double, brightness: Double?, written: Double?,
                           displayBrightness: Double?, displayStatus: String, keyboardStatus: String?)
 
 final class HardwareWorker: @unchecked Sendable {
@@ -81,6 +86,8 @@ final class HardwareWorker: @unchecked Sendable {
     private var journal: RecoveryJournal?
     private var display: (any DisplayBrightnessControlling)?
     private var displayJournal: DisplayRecoveryJournal?
+    private var storedDisplay: DisplayRecoveryJournal??
+    private var keyboardRecoveryPending = false
     private var displayLogic = DisplayDimmingLogic()
     private var smoothedAngle: Double?
     private var keyboardAngleFilter = BrightnessAngleFilter()
@@ -103,26 +110,55 @@ final class HardwareWorker: @unchecked Sendable {
     private var keyboardLatency = KeyboardTargetLatency()
     private var lastKeyboardDecision: KeyboardIdleLogic.Decision?
     private var lastPollTraceAt: TimeInterval = 0
+    private enum KeyboardGoDarkPhase {
+        case inactive
+        case active(attempted: Bool)
+        case waking
+    }
+
     private var darkKeyboardRetryAfter = Date.distantPast
+    private var keyboardControlRetryAfter = Date.distantPast
+    private var keyboardControlFailureCount = 0
+    private var keyboardControlErrorsLogged = Set<String>()
+    private var keyboardGoDarkPhase = KeyboardGoDarkPhase.inactive
+    private var lastKeyboardDarkness = 0.0
+    private var darkKeyboardYielded = false
+    private var consecutiveSensorReadFailures = 0
+    private let now: () -> Date
+
+    var isHoldingSensorReadFailure: Bool { consecutiveSensorReadFailures > 0 }
 
     init(makeSensor: @escaping () -> any LidSensing = { LidAngleSensor() },
          makeBacklight: @escaping () throws -> any KeyboardBacklightControlling = { try KeyboardBacklight() },
          makeDisplay: @escaping () throws -> any DisplayBrightnessControlling = { try DisplayBrightness() },
-         keyboardJournalURL: URL? = nil, displayJournalURL: URL? = nil) {
+         keyboardJournalURL: URL? = nil, displayJournalURL: URL? = nil,
+         now: @escaping () -> Date = Date.init) {
         self.makeSensor = makeSensor
         self.makeBacklight = makeBacklight
         self.makeDisplay = makeDisplay
         self.keyboardJournalURL = keyboardJournalURL
         self.displayJournalURL = displayJournalURL
+        self.now = now
+    }
+
+    private static func isTransientSensorReadError(_ error: Error) -> Bool {
+        guard let sensorError = error as? SensorError else { return false }
+        switch sensorError {
+        case .readFailed, .malformedReport: return true
+        case .unavailable, .openFailed: return false
+        }
     }
 
     func poll(keyboardRange: DimRange, screenRange: DimRange, dimsKeyboard: Bool, dimsScreen: Bool, darkness: Double, generation: Int, gate: PollGeneration) throws -> HardwarePoll {
         do {
             return try readAndApply(keyboardRange: keyboardRange, screenRange: screenRange, dimsKeyboard: dimsKeyboard, dimsScreen: dimsScreen, darkness: darkness, generation: generation, gate: gate)
         } catch {
-            if !(error is PollCancelled) {
-                restoreAndClose(resetKeyboardYield: !yieldedControl)
+            if error is PollCancelled { throw error }
+            if Self.isTransientSensorReadError(error) {
+                consecutiveSensorReadFailures += 1
+                if consecutiveSensorReadFailures < 3 { throw error }
             }
+            restoreAndClose(resetKeyboardYield: !yieldedControl)
             throw error
         }
     }
@@ -142,16 +178,60 @@ final class HardwareWorker: @unchecked Sendable {
         }
     }
 
+    func retryKeyboardControlNow() {
+        keyboardControlRetryAfter = .distantPast
+        keyboardControlFailureCount = 0
+        darkKeyboardRetryAfter = .distantPast
+    }
+
+    private func prepareKeyboardGoDark(darkness: Double) {
+        defer { lastKeyboardDarkness = darkness }
+        if darkness > 0 {
+            switch keyboardGoDarkPhase {
+            case .inactive:
+                keyboardGoDarkPhase = .active(attempted: false)
+                darkKeyboardYielded = false
+                retryKeyboardControlNow()
+            case .active:
+                if darkness < lastKeyboardDarkness {
+                    keyboardGoDarkPhase = .waking
+                    retryKeyboardControlNow()
+                }
+            case .waking:
+                if darkness > lastKeyboardDarkness {
+                    keyboardGoDarkPhase = .active(attempted: false)
+                    darkKeyboardYielded = false
+                    retryKeyboardControlNow()
+                }
+            }
+        } else if case .inactive = keyboardGoDarkPhase {
+            return
+        } else {
+            keyboardGoDarkPhase = .inactive
+            darkKeyboardYielded = false
+            retryKeyboardControlNow()
+        }
+    }
+
+    private func consumeFirstGoDarkAttempt() -> Bool {
+        guard case .active(attempted: false) = keyboardGoDarkPhase else { return false }
+        keyboardGoDarkPhase = .active(attempted: true)
+        return true
+    }
+
     @discardableResult
     func darkTick(darkness: Double, generation: Int, gate: PollGeneration) throws -> Bool {
         guard gate.isCurrent(generation) else { return false }
-        if Date() >= darkKeyboardRetryAfter {
+        prepareKeyboardGoDark(darkness: darkness)
+        if now() >= darkKeyboardRetryAfter {
+            let firstGoDarkAttempt = consumeFirstGoDarkAttempt()
             do {
                 if backlight == nil { backlight = try makeBacklight() }
-                _ = try apply(0, range: .keyboardDefault, enabled: false, darkness: darkness)
+                _ = try apply(0, range: .keyboardDefault, enabled: false, darkness: darkness,
+                              firstGoDarkAttempt: firstGoDarkAttempt)
                 darkKeyboardRetryAfter = .distantPast
             } catch {
-                darkKeyboardRetryAfter = Date().addingTimeInterval(2)
+                darkKeyboardRetryAfter = now().addingTimeInterval(2)
                 logger.error("sensorless Go dark keyboard control unavailable: \(error.localizedDescription, privacy: .public)")
             }
         }
@@ -166,7 +246,7 @@ final class HardwareWorker: @unchecked Sendable {
         let keyboardRestored = journal == nil && RecoveryJournal.load(from: keyboardJournalURL) == nil
             && darkKeyboardBaseline == nil
         let displayRestored = displayLogic.baseline == nil && displayJournal == nil
-            && DisplayRecoveryJournal.load(from: displayJournalURL) == nil && !gammaActive
+            && storedDisplayJournal() == nil && !gammaActive
         return keyboardRestored && displayRestored
     }
 
@@ -176,11 +256,8 @@ final class HardwareWorker: @unchecked Sendable {
             try device.open()
             sensor = device
         }
-        if backlight == nil {
-            let control = try makeBacklight()
-            backlight = control
-        }
         let raw = try sensor!.readAngleDegrees()
+        consecutiveSensorReadFailures = 0
         let sample = LidSample(angle: raw, time: ProcessInfo.processInfo.systemUptime)
         let angle = smoothedAngle.map { $0 * 0.65 + raw * 0.35 } ?? raw
         smoothedAngle = angle
@@ -188,25 +265,72 @@ final class HardwareWorker: @unchecked Sendable {
         let screenAngle = screenAngleFilter.controlAngle(raw: raw, range: screenRange)
         let rawTarget = keyboardRange.level(at: raw)
         var written: Double?
-        guard try gate.performIfCurrent(generation, action: { written = try apply(keyboardAngle, range: keyboardRange, enabled: dimsKeyboard, darkness: darkness, latencySample: (rawTarget, sample.time)) }) else {
-            throw PollCancelled()
+        var keyboardBrightness: Double?
+        var keyboardError: String?
+        guard gate.isCurrent(generation) else { throw PollCancelled(sample: sample, angle: angle) }
+        prepareKeyboardGoDark(darkness: darkness)
+        if now() >= keyboardControlRetryAfter {
+            let firstGoDarkAttempt = consumeFirstGoDarkAttempt()
+            do {
+                if backlight == nil { backlight = try makeBacklight() }
+                guard try gate.performIfCurrent(generation, action: {
+                    written = try apply(keyboardAngle, range: keyboardRange, enabled: dimsKeyboard,
+                                        darkness: darkness, firstGoDarkAttempt: firstGoDarkAttempt,
+                                        latencySample: (rawTarget, sample.time))
+                }) else {
+                    throw PollCancelled(sample: sample, angle: angle)
+                }
+                keyboardBrightness = try backlight?.read().brightness
+                if !keyboardControlErrorsLogged.isEmpty {
+                    logger.info("keyboard control recovered")
+                }
+                keyboardControlErrorsLogged.removeAll()
+                keyboardControlFailureCount = 0
+                keyboardControlRetryAfter = .distantPast
+            } catch is PollCancelled {
+                throw PollCancelled(sample: sample, angle: angle)
+            } catch {
+                let description = error.localizedDescription
+                if keyboardControlErrorsLogged.insert(description).inserted {
+                    logger.error("keyboard control failed: \(description, privacy: .public)")
+                }
+                keyboardControlFailureCount = min(keyboardControlFailureCount + 1, 2)
+                let delay = keyboardControlFailureCount == 1 ? 2.0 : 30.0
+                keyboardControlRetryAfter = now().addingTimeInterval(delay)
+                keyboardError = L10n.string("Keyboard dimming failed; retrying automatically. Screen and privacy control continue.")
+            }
+        } else if !keyboardControlErrorsLogged.isEmpty {
+            keyboardError = L10n.string("Keyboard dimming failed; retrying automatically. Screen and privacy control continue.")
         }
-        let displaySample = try updateDisplay(angle: screenAngle, range: screenRange, enabled: dimsScreen, darkness: darkness,
+        let displaySample: (brightness: Double?, status: String)
+        do {
+            displaySample = try updateDisplay(angle: screenAngle, range: screenRange, enabled: dimsScreen, darkness: darkness,
                                               generation: generation, gate: gate)
+        } catch is PollCancelled {
+            throw PollCancelled(sample: sample, angle: angle)
+        }
         #if DEBUG
         if sample.time - lastPollTraceAt >= 1 {
             lastPollTraceAt = sample.time
-            logger.info("lid state uptime=\(sample.time, privacy: .public) raw=\(raw, privacy: .public) filtered=\(angle, privacy: .public) keyboardTarget=\(rawTarget, privacy: .public) yielded=\(self.yieldedControl, privacy: .public) idle=\(self.backlight!.isIdleDimmed, privacy: .public) screenStatus=\(displaySample.status, privacy: .public) screenBaseline=\(self.displayLogic.baseline ?? -1, privacy: .public)")
+            logger.info("lid state uptime=\(sample.time, privacy: .public) raw=\(raw, privacy: .public) filtered=\(angle, privacy: .public) keyboardTarget=\(rawTarget, privacy: .public) yielded=\(self.yieldedControl, privacy: .public) idle=\(self.backlight?.isIdleDimmed ?? false, privacy: .public) screenStatus=\(displaySample.status, privacy: .public) screenBaseline=\(self.displayLogic.baseline ?? -1, privacy: .public)")
         }
         #endif
         let keyboardStatus = yieldedControl
-            ? L10n.string("Keyboard brightness changed outside Dimmer; control paused to respect it.") : nil
-        return (sample, angle, try backlight!.read().brightness, written, displaySample.brightness,
+            ? L10n.string("Keyboard brightness changed outside Dimmer; control paused to respect it.")
+            : keyboardError
+        return (sample, angle, keyboardBrightness, written, displaySample.brightness,
                 displaySample.status, keyboardStatus)
     }
 
-    func restoreAndClose(finalQuit: Bool = false, resetKeyboardYield: Bool = true) {
+    func restoreAndClose(finalQuit: Bool = false, resetKeyboardYield: Bool = true,
+                         forgetScreenBaseline: Bool = false) {
         restoreDisplay()
+        if finalQuit, backlight == nil, RecoveryJournal.load(from: keyboardJournalURL) != nil {
+            backlight = try? makeBacklight()
+        }
+        // Brightness can change while Dimmer is paused or the Mac sleeps. The level captured before is then
+        // no longer the user's own, so the next session captures a new one at full open.
+        if forgetScreenBaseline, displayJournal == nil { displayLogic.reset() }
         if let backlight, let journal {
             var resolved = false
             if let current = try? backlight.read() {
@@ -229,12 +353,19 @@ final class HardwareWorker: @unchecked Sendable {
                     // here would light the keyboard during the user's chosen inactivity timeout.
                     resolved = false
                 case .apply:
-                    if let restored = try? backlight.write(journal.originalBrightness),
-                       abs(restored - journal.originalBrightness) <= 0.035 {
-                        if finalQuit && backlight.isIdleDimmed {
-                            resolved = true
-                        } else if !backlight.isIdleDimmed {
-                            resolved = true
+                    if let restored = try? backlight.write(journal.originalBrightness) {
+                        if !backlight.isIdleDimmed {
+                            var updated = journal
+                            updated.lastWritten = restored
+                            updated.pendingBrightness = nil
+                            try? updated.save(to: keyboardJournalURL)
+                        }
+                        if abs(restored - journal.originalBrightness) <= 0.035 {
+                            if finalQuit && backlight.isIdleDimmed {
+                                resolved = true
+                            } else if !backlight.isIdleDimmed {
+                                resolved = true
+                            }
                         }
                     }
                 case .yield:
@@ -254,7 +385,8 @@ final class HardwareWorker: @unchecked Sendable {
                 }
             }
             if resolved { RecoveryJournal.clear(at: keyboardJournalURL) }
-        } else if let backlight, !yieldedControl, RecoveryJournal.load(from: keyboardJournalURL) != nil {
+            keyboardRecoveryPending = !resolved
+        } else if let backlight, !yieldedControl || keyboardRecoveryPending, RecoveryJournal.load(from: keyboardJournalURL) != nil {
             _ = try? recoverStaleState(with: backlight, finalQuit: finalQuit)
         }
         journal = nil
@@ -273,6 +405,11 @@ final class HardwareWorker: @unchecked Sendable {
         darkKeyboardBaseline = nil
         darkDisplayBaseline = nil
         darkGammaBaseline = nil
+        keyboardGoDarkPhase = .inactive
+        lastKeyboardDarkness = 0
+        darkKeyboardYielded = false
+        consecutiveSensorReadFailures = 0
+        retryKeyboardControlNow()
     }
 
     func resumeKeyboard() {
@@ -282,10 +419,17 @@ final class HardwareWorker: @unchecked Sendable {
     }
 
     private func apply(_ angle: Double, range: DimRange, enabled: Bool, darkness: Double,
+                       firstGoDarkAttempt: Bool = false,
                        latencySample: (target: Double, time: TimeInterval)? = nil) throws -> Double? {
         var latencyEligible = false
         defer { if !latencyEligible { keyboardLatency.suspend() } }
-        guard !yieldedControl || darkness > 0 || darkKeyboardBaseline != nil else { return nil }
+        if darkness <= 0 {
+            darkKeyboardBaseline = nil
+            darkKeyboardYielded = false
+        }
+        guard !darkKeyboardYielded else { return nil }
+        guard !yieldedControl || darkness > 0 || darkKeyboardBaseline != nil || journal != nil
+            || keyboardRecoveryPending else { return nil }
         guard let backlight else { return nil }
         var current = try backlight.read()
         let ownership = journal ?? RecoveryJournal.load(from: keyboardJournalURL)
@@ -311,7 +455,7 @@ final class HardwareWorker: @unchecked Sendable {
             guard try recoverStaleState(with: backlight) else { return nil }
             current = try backlight.read()
         }
-        if enabled, let journal, decision == .yield, darkKeyboardBaseline == nil {
+        if let journal, decision == .yield, enabled || darkness > 0 {
             var automaticResolved = true
             if journal.originalAutomatic && !current.automatic {
                 do {
@@ -322,21 +466,36 @@ final class HardwareWorker: @unchecked Sendable {
             }
             if automaticResolved { RecoveryJournal.clear(at: keyboardJournalURL) }
             self.journal = nil
-            yieldedControl = true
-            logger.info("keyboard control yielded current=\(current.brightness, privacy: .public) automatic=\(current.automatic, privacy: .public) lastWritten=\(journal.lastWritten, privacy: .public); explicit resume required")
+            if enabled {
+                yieldedControl = true
+                logger.info("keyboard control yielded current=\(current.brightness, privacy: .public) automatic=\(current.automatic, privacy: .public) lastWritten=\(journal.lastWritten, privacy: .public); explicit resume required")
+            }
             if darkness <= 0 { return nil }
+            if !firstGoDarkAttempt {
+                darkKeyboardBaseline = nil
+                darkKeyboardYielded = true
+                return nil
+            }
             current = try backlight.read()
         }
-        if darkness > 0, darkKeyboardBaseline == nil { darkKeyboardBaseline = current.brightness }
-        if darkness <= 0 { darkKeyboardBaseline = nil }
+        let capturedDarkBaseline = darkness > 0 && darkKeyboardBaseline == nil
+        if capturedDarkBaseline { darkKeyboardBaseline = current.brightness }
         if (!enabled || yieldedControl) && darkness <= 0 {
             if let journal {
                 let restoration = KeyboardIdleLogic.restoration(idleDimmed: backlight.isIdleDimmed,
                                                                ownsBrightness: journal.owns(current.brightness))
                 guard restoration != .wait else { return nil }
                 if restoration == .apply {
+                    var pending = journal
+                    pending.pendingBrightness = journal.originalBrightness
+                    try pending.save(to: keyboardJournalURL)
+                    self.journal = pending
                     let restored = try backlight.write(journal.originalBrightness)
                     guard !backlight.isIdleDimmed else { return nil }
+                    pending.lastWritten = restored
+                    pending.pendingBrightness = nil
+                    self.journal = pending
+                    try pending.save(to: keyboardJournalURL)
                     guard abs(restored - journal.originalBrightness) <= 0.035 else { throw BacklightError.writeMismatch }
                 }
                 if journal.originalAutomatic && !current.automatic {
@@ -352,18 +511,31 @@ final class HardwareWorker: @unchecked Sendable {
             }
             return nil
         }
-        if journal == nil {
-            journal = RecoveryJournal(originalBrightness: current.brightness,
-                                      originalAutomatic: current.automatic,
-                                      lastWritten: current.brightness)
-            do { try journal?.save(to: keyboardJournalURL) } catch {
-                journal = nil
+        let createdJournal = journal == nil
+        if createdJournal {
+            let captured = RecoveryJournal(originalBrightness: current.brightness,
+                                           originalAutomatic: current.automatic,
+                                           lastWritten: current.brightness)
+            do { try captured.save(to: keyboardJournalURL) } catch {
+                if capturedDarkBaseline { darkKeyboardBaseline = nil }
                 throw error
             }
+            journal = captured
         }
         if current.automatic {
             backlight.setAutomatic(false)
-            guard try !backlight.read().automatic else { throw BacklightError.automaticModeMismatch }
+            do {
+                guard try !backlight.read().automatic else { throw BacklightError.automaticModeMismatch }
+            } catch {
+                if createdJournal {
+                    RecoveryJournal.clear(at: keyboardJournalURL)
+                    journal = nil
+                }
+                if capturedDarkBaseline {
+                    darkKeyboardBaseline = nil
+                }
+                throw error
+            }
         }
         let output = GoDark.level(darkKeyboardBaseline ?? range.level(at: angle), darkness: darkness)
         let skipWrite = abs(output - current.brightness) <= 0.008
@@ -414,7 +586,10 @@ final class HardwareWorker: @unchecked Sendable {
 
     @discardableResult
     private func recoverStaleState(with client: any KeyboardBacklightControlling, finalQuit: Bool = false) throws -> Bool {
-        guard let stale = RecoveryJournal.load(from: keyboardJournalURL) else { return true }
+        guard let stale = RecoveryJournal.load(from: keyboardJournalURL) else {
+            keyboardRecoveryPending = false
+            return true
+        }
         let current = try client.read()
         let settled = keyboardIdle.update(idleDimmed: client.isIdleDimmed, current: current.brightness,
                                           automatic: current.automatic, lastWritten: stale.lastWritten,
@@ -433,8 +608,14 @@ final class HardwareWorker: @unchecked Sendable {
         }
         var brightnessResolved = restoration == .yield
         if !brightnessResolved {
-            guard let restored = try? client.write(stale.originalBrightness),
-                  abs(restored - stale.originalBrightness) <= 0.035 else {
+            let restored = try? client.write(stale.originalBrightness)
+            if let restored, !client.isIdleDimmed {
+                var updated = stale
+                updated.lastWritten = restored
+                updated.pendingBrightness = nil
+                try? updated.save(to: keyboardJournalURL)
+            }
+            guard let restored, abs(restored - stale.originalBrightness) <= 0.035 else {
                 brightnessResolved = false
                 if stale.originalAutomatic && !current.automatic {
                     client.setAutomatic(true)
@@ -460,6 +641,7 @@ final class HardwareWorker: @unchecked Sendable {
         }
         guard brightnessResolved && automaticResolved else { throw BacklightError.automaticModeMismatch }
         RecoveryJournal.clear(at: keyboardJournalURL)
+        keyboardRecoveryPending = false
         return true
     }
 
@@ -474,12 +656,20 @@ final class HardwareWorker: @unchecked Sendable {
         return resolved
     }
 
+    func retryDisplayRecovery() -> Bool {
+        guard displayJournal != nil || storedDisplayJournal() != nil || gammaActive else { return true }
+        restoreDisplay()
+        guard displayJournal == nil, storedDisplayJournal() == nil, !gammaActive else { return false }
+        displayLogic.reset()
+        return true
+    }
+
     private func updateDisplay(angle: Double, range: DimRange, enabled: Bool, darkness: Double,
                                generation: Int, gate: PollGeneration) throws -> (brightness: Double?, status: String) {
         guard enabled || darkness > 0 else {
             darkDisplayBaseline = nil
             darkGammaBaseline = nil
-            let hasRecovery = displayLogic.baseline != nil || displayJournal != nil || DisplayRecoveryJournal.load(from: displayJournalURL) != nil || gammaActive
+            let hasRecovery = displayLogic.baseline != nil || displayJournal != nil || storedDisplayJournal() != nil || gammaActive
             if hasRecovery {
                 restoreDisplay()
                 displayLogic.reset()
@@ -493,6 +683,8 @@ final class HardwareWorker: @unchecked Sendable {
         }
 
         if display == nil {
+            // A Mac with no usable built-in display (lid shut on an external screen) is asked again every 2 s, not every poll.
+            guard Date() >= displayRetryAfter else { return (nil, L10n.string("Screen dimming will retry shortly.")) }
             do {
                 display = try makeDisplay()
                 try recoverStaleDisplayState()
@@ -504,7 +696,7 @@ final class HardwareWorker: @unchecked Sendable {
         }
 
         if angle >= range.highAngle && darkness <= 0 {
-            let journalBaseline = displayJournal?.originalBrightness ?? DisplayRecoveryJournal.load(from: displayJournalURL)?.originalBrightness
+            let journalBaseline = displayJournal?.originalBrightness ?? storedDisplayJournal()?.originalBrightness
             if let baseline = displayLogic.isDimming ? displayLogic.prepareRestore() : journalBaseline {
                 guard restoreDisplay(to: baseline) else {
                     return (try? display?.read(), L10n.string("Display brightness restoration is retrying."))
@@ -543,43 +735,32 @@ final class HardwareWorker: @unchecked Sendable {
                 return (current, L10n.string("Screen ready."))
             case .waitForOpen:
                 return (current, L10n.string("Screen dimming waits for the lid to open fully once."))
-            case .restore(let baseline):
-                _ = restoreDisplay(to: baseline)
-                return (try? display.read(), L10n.string("Screen ready."))
             case .dim(let lidTarget, let override):
                 let target = darkDisplayBaseline.map { GoDark.level($0, darkness: darkness) } ?? lidTarget
-                if displayJournal == nil {
-                    guard let baseline = displayLogic.baseline else { throw DisplayBrightnessError.controlsUnavailable }
-                    let captured = DisplayRecoveryJournal(originalBrightness: min(max(baseline, 0), 1), lastWritten: current)
-                    try captured.save(to: displayJournalURL)
-                    displayJournal = captured
-                }
-                guard var active = displayJournal else { throw DisplayBrightnessError.controlsUnavailable }
-                if let baseline = displayLogic.baseline {
-                    active.originalBrightness = min(max(baseline, 0), 1)
-                }
+                guard let baseline = displayLogic.baseline else { throw DisplayBrightnessError.controlsUnavailable }
+                try saveDisplayJournal(DisplayRecoveryJournal(originalBrightness: baseline))
                 if override {
                     logger.info("display override; brightness changed mid-close; kept here, gliding back to the open level on reopen")
                 }
-                active.pendingBrightness = target
-                try active.save(to: displayJournalURL)
-                displayJournal = active
                 let gammaFactor = darkGammaBaseline.map {
                     $0 * DisplayGammaFade.factor(angle: range.highAngle, range: range, darkness: darkness)
                 } ?? DisplayGammaFade.factor(angle: angle, range: range)
                 let ramp = try rampDisplay(brightness: target, gammaFactor: gammaFactor, display: display,
-                                           generation: generation, gate: gate)
+                                           generation: generation, gate: gate,
+                                           adoptOutsideChanges: darkness <= 0 && range.level(at: angle) > 0)
                 guard ramp.completed else { throw PollCancelled() }
                 let actual: Double
                 if let value = ramp.brightness { actual = value }
                 else { actual = try display.read() }
-                active = displayJournal ?? active
-                active.lastWritten = actual
-                active.pendingBrightness = nil
-                try active.save(to: displayJournalURL)
-                displayJournal = active
+                if ramp.outsideChange {
+                    _ = displayLogic.update(angle: angle, current: actual, range: range, forceOutsideChange: true)
+                    logger.info("display changed outside the ramp; keeping the new mid-close brightness")
+                }
                 displayLogic.markWritten(actual)
-                logger.info("display angle=\(angle, privacy: .public)° target=\(target, privacy: .public) readback=\(actual, privacy: .public)")
+                // One line per real move; a lid held still is polled ten times a second.
+                if abs(actual - current) > Double(Float.ulpOfOne) * 4 {
+                    logger.info("display angle=\(angle, privacy: .public)° target=\(target, privacy: .public) readback=\(actual, privacy: .public)")
+                }
                 return (actual, L10n.string("Screen dimming is active."))
             case .idle:
                 return (current, L10n.string("Screen ready."))
@@ -594,8 +775,8 @@ final class HardwareWorker: @unchecked Sendable {
 
     private func rampDisplay(brightness targetBrightness: Double?, gammaFactor targetGamma: Double?,
                              display: any DisplayBrightnessControlling, generation: Int?, gate: PollGeneration?,
-                             restoreColorSyncWhenComplete: Bool = true) throws
-        -> (brightness: Double?, completed: Bool) {
+                             restoreColorSyncWhenComplete: Bool = true, adoptOutsideChanges: Bool = false) throws
+        -> (brightness: Double?, completed: Bool, outsideChange: Bool) {
         let startingBrightness = try display.read()
         let startingGamma = lastGammaFactor ?? 1
         let brightnessValues = targetBrightness.map {
@@ -618,22 +799,22 @@ final class HardwareWorker: @unchecked Sendable {
                         maxStep: brightnessMaxStep, started: started, enabled: !brightnessValues.isEmpty)
                 logRamp(kind: "gamma", from: startingGamma, to: gamma, steps: gammaSteps,
                         maxStep: gammaMaxStep, started: started, enabled: !gammaValues.isEmpty)
-                return (brightness, false)
+                return (brightness, false, false)
             }
             Thread.sleep(forTimeInterval: 0.016)
             if index < brightnessValues.count {
                 let next = brightnessValues[index]
-                if var journal = displayJournal {
-                    journal.pendingBrightness = next
-                    try journal.save(to: displayJournalURL)
-                    displayJournal = journal
-                }
-                brightness = try display.write(next)
-                if var journal = displayJournal {
-                    journal.lastWritten = brightness
-                    journal.pendingBrightness = nil
-                    try journal.save(to: displayJournalURL)
-                    displayJournal = journal
+                do {
+                    brightness = try display.write(next)
+                } catch DisplayBrightnessError.brightnessReadbackMismatch(let actual) {
+                    // An ignored or partial write stays between the last readback and this step.
+                    // A level beyond that interval is an outside change; stop before overwriting it.
+                    let noise = Double(Float.ulpOfOne) * 4
+                    guard adoptOutsideChanges,
+                          actual < min(brightness, next) - noise || actual > max(brightness, next) + noise else {
+                        throw DisplayBrightnessError.brightnessReadbackMismatch(actual: actual)
+                    }
+                    return (actual, true, true)
                 }
                 displayLogic.markWritten(brightness)
                 brightnessMaxStep = max(brightnessMaxStep, abs(brightness - (index == 0 ? startingBrightness : brightnessValues[index - 1])))
@@ -659,7 +840,31 @@ final class HardwareWorker: @unchecked Sendable {
         if restoreColorSyncWhenComplete, let targetGamma, targetGamma >= 0.999, gammaActive {
             restoreGamma(display: display)
         }
-        return (brightness, true)
+        return (brightness, true, false)
+    }
+
+    // Each save replaces the file atomically, so an unchanged journal is left on disk as it is.
+    @discardableResult
+    private func saveDisplayJournal(_ journal: DisplayRecoveryJournal) throws -> Bool {
+        guard journal != displayJournal else { return false }
+        try journal.save(to: displayJournalURL)
+        displayJournal = journal
+        storedDisplay = .some(journal)
+        return true
+    }
+
+    // The journal left on disk by an earlier session. With the lid open there is none, and the poll asks ten
+    // times a second, so the file is read once and then tracked through this worker's own saves and clears.
+    private func storedDisplayJournal() -> DisplayRecoveryJournal? {
+        if let storedDisplay { return storedDisplay }
+        let loaded = DisplayRecoveryJournal.load(from: displayJournalURL)
+        storedDisplay = .some(loaded)
+        return loaded
+    }
+
+    private func clearStoredDisplayJournal() {
+        DisplayRecoveryJournal.clear(at: displayJournalURL)
+        storedDisplay = .some(nil)
     }
 
     private func logRamp(kind: String, from: Double, to: Double, steps: Int, maxStep: Double,
@@ -672,7 +877,7 @@ final class HardwareWorker: @unchecked Sendable {
     private func restoreDisplay() {
         // Only a close in progress (or a stale journal) has anything to hand back; restoring the open baseline
         // on every failed keyboard poll would fight the user's own screen brightness ten times a second.
-        let baseline = (displayLogic.isDimming ? displayLogic.prepareRestore() : nil) ?? displayJournal?.originalBrightness ?? DisplayRecoveryJournal.load(from: displayJournalURL)?.originalBrightness
+        let baseline = (displayLogic.isDimming ? displayLogic.prepareRestore() : nil) ?? displayJournal?.originalBrightness ?? storedDisplayJournal()?.originalBrightness
         if let baseline { _ = restoreDisplay(to: baseline) }
         else if gammaActive { restoreGamma(display: display) }
     }
@@ -694,9 +899,10 @@ final class HardwareWorker: @unchecked Sendable {
             logger.info("display restore verified brightness=\(readback ?? -1, privacy: .public); withinTolerance=\(verified, privacy: .public)")
             resolved = restored.map { abs($0 - baseline) <= 0.035 } == true && verified
         }
-        restoreGamma(display: device)
+        // Restoring ColorSync settings resets every display, so it is done only to undo our own black fade.
+        if gammaActive { restoreGamma(display: device) }
         if resolved {
-            DisplayRecoveryJournal.clear(at: displayJournalURL)
+            clearStoredDisplayJournal()
             displayJournal = nil
         }
         return resolved
@@ -712,7 +918,7 @@ final class HardwareWorker: @unchecked Sendable {
     }
 
     private func recoverStaleDisplayState() throws {
-        guard let stale = DisplayRecoveryJournal.load(from: displayJournalURL), let display else { return }
+        guard let stale = storedDisplayJournal(), let display else { return }
         _ = try display.read()
         let ramp = try rampDisplay(brightness: stale.originalBrightness, gammaFactor: nil,
                                    display: display, generation: nil, gate: nil)
@@ -723,7 +929,7 @@ final class HardwareWorker: @unchecked Sendable {
             logger.info("display restore verified brightness=\(restored, privacy: .public); withinTolerance=true")
         }
         guard resolved else { throw DisplayBrightnessError.controlsUnavailable }
-        DisplayRecoveryJournal.clear(at: displayJournalURL)
+        clearStoredDisplayJournal()
     }
 }
 
@@ -832,6 +1038,7 @@ final class DimmerController {
     var screenStatusPublisher: AnyPublisher<ScreenStatus, Never> { screenStatusSubject.eraseToAnyPublisher() }
 
     var canResumeKeyboard: Bool { keyboardYielded && !paused && !isDark }
+    private(set) var keyboardControlFailed = false
 
     @ObservationIgnored private var darkness = 0.0
     @ObservationIgnored private var darkTimer: Timer?
@@ -847,7 +1054,10 @@ final class DimmerController {
     @ObservationIgnored private var darkPollInFlight = false
     @ObservationIgnored private var darkPollPending = false
     @ObservationIgnored private var darkPollLevel = 0.0
-    @ObservationIgnored private var darkRestoreStartedAt: TimeInterval?
+    @ObservationIgnored private var darkRestoreStartedAt: Date?
+    @ObservationIgnored private var darkRecoveryTimer: Timer?
+    @ObservationIgnored private let darkRecoveryGate = PollGeneration()
+    @ObservationIgnored private var darkRecoveryInFlight = false
     @ObservationIgnored private var probeRetryTimer: Timer?
     @ObservationIgnored private var failedSensorProbes = 0
     @ObservationIgnored private var keyboardRecoveryTimer: Timer?
@@ -856,6 +1066,7 @@ final class DimmerController {
     @ObservationIgnored private var retryAfter = Date.distantPast
     @ObservationIgnored private var pollInFlight = false
     @ObservationIgnored private var pollPending = false
+    @ObservationIgnored private var pollSession = 0
     @ObservationIgnored private var controlFailureNeedsResume = false
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let forceSensorless: Bool
@@ -865,14 +1076,17 @@ final class DimmerController {
     @ObservationIgnored private var preparingForSleep = false
     @ObservationIgnored private var pauseTimer: Timer?
     @ObservationIgnored private let now: () -> Date
+    @ObservationIgnored private let lastInput: () -> (seconds: Double, kind: String)
 
     init(defaults: UserDefaults = .standard, hardware: HardwareWorker = HardwareWorker(),
          forceSensorless: Bool = CommandLine.arguments.contains("--force-sensorless"),
-         now: @escaping () -> Date = Date.init) {
+         now: @escaping () -> Date = Date.init,
+         lastInput: @escaping () -> (seconds: Double, kind: String) = InputActivity.lastInput) {
         self.defaults = defaults
         self.hardware = hardware
         self.forceSensorless = forceSensorless
         self.now = now
+        self.lastInput = lastInput
         let keyboardData = defaults.data(forKey: "keyboardRange")
         let screenData = defaults.data(forKey: "screenRange")
         let migrated = keyboardData == nil && screenData == nil ? DimRange.migrated(
@@ -896,6 +1110,8 @@ final class DimmerController {
 
     func start() {
         guard !paused else { return }
+        pollSession += 1
+        cancelDarkRecovery()
         probeRetryTimer?.invalidate()
         probeRetryTimer = nil
         failedSensorProbes = 0
@@ -908,8 +1124,7 @@ final class DimmerController {
         retryAfter = .distantPast
         lidSensorState = .starting
         if forceSensorless {
-            setSensorlessStatus()
-            work.async { [hardware] in hardware.restoreAndClose() }
+            enterSensorlessMode()
             return
         }
         let generation = pollGeneration.current
@@ -931,9 +1146,8 @@ final class DimmerController {
                     self.startSensorPolling()
                 case .failure(let error):
                     if let sensorError = error as? SensorError, case .unavailable = sensorError {
-                        self.setSensorlessStatus()
                         self.logger.info("lid angle sensor unavailable: \(error.localizedDescription, privacy: .public)")
-                        self.work.async { [hardware] in hardware.restoreAndClose() }
+                        self.enterSensorlessMode()
                     } else {
                         self.failedSensorProbes += 1
                         self.errorMessage = error.localizedDescription
@@ -956,9 +1170,11 @@ final class DimmerController {
         }
     }
 
-    private func setSensorlessStatus() {
+    private func enterSensorlessMode() {
         lidSensorState = .unavailable
         errorMessage = L10n.string("No readable lid sensor. Privacy veil, Go dark and Keep awake are available.")
+        work.async { [hardware] in hardware.restoreAndClose() }
+        if darkTimer == nil { retryDarkRecovery() }
     }
 
     private func startSensorPolling() {
@@ -977,27 +1193,45 @@ final class DimmerController {
 
     var canGoDark: Bool { !paused && !isDark && (hasLidSample || lidSensorState == .unavailable) }
 
+    private static let darkFadeInterval: TimeInterval = 1.0 / 30
+    private static let darkHoldInterval: TimeInterval = 0.25
+
+    private var desiredDarkTimerInterval: TimeInterval {
+        isDark && darkness >= 1 ? Self.darkHoldInterval : Self.darkFadeInterval
+    }
+
     func goDark() {
         guard canGoDark else { return }
+        cancelDarkRecovery()
         darkRestoreStartedAt = nil
         isDark = true
         if DisplayAccessibility.shared.preferences.reduceMotion { darkness = 1 }
         darkAt = ProcessInfo.processInfo.systemUptime
         darkStartAngle = rawSample?.angle
         logger.info("go dark at angle=\(self.rawSample?.angle ?? -1, privacy: .public)°")
+        if darkness >= 1, lidSensorState == .unavailable { pollDarkness() }
         runDarkTimer()
     }
 
     private func wakeFromDark() {
         guard isDark else { return }
         isDark = false
-        if DisplayAccessibility.shared.preferences.reduceMotion { darkness = 0 }
+        if DisplayAccessibility.shared.preferences.reduceMotion {
+            darkness = 0
+            if lidSensorState == .unavailable {
+                pollDarkness()
+            } else {
+                stopDarkTimer()
+                return
+            }
+        }
         runDarkTimer()
     }
 
     private func cancelDark() {
         darkTimer?.invalidate()
         darkTimer = nil
+        cancelDarkRecovery()
         darkRestoreStartedAt = nil
         isDark = false
         darkness = 0
@@ -1025,20 +1259,23 @@ final class DimmerController {
                     self.errorMessage = error.localizedDescription
                     self.logger.error("sensorless Go dark failed: \(error.localizedDescription, privacy: .public)")
                     self.cancelDark()
+                    self.retryDarkRecovery()
                 } else if self.darkPollPending || self.darkness != level {
                     self.pollDarkness()
                 } else if !self.isDark && self.darkness == 0 {
                     let restored = (try? result.get()) == true
                     if restored {
                         self.darkRestoreStartedAt = nil
+                        self.cancelDarkRecovery()
                         self.stopDarkTimer()
                     } else {
-                        let now = ProcessInfo.processInfo.systemUptime
-                        if self.darkRestoreStartedAt == nil { self.darkRestoreStartedAt = now }
-                        if now - (self.darkRestoreStartedAt ?? now) >= 10 {
-                            self.logger.error("sensorless Go dark restoration did not finish within ten seconds")
+                        let currentTime = self.now()
+                        if self.darkRestoreStartedAt == nil { self.darkRestoreStartedAt = currentTime }
+                        if currentTime.timeIntervalSince(self.darkRestoreStartedAt ?? currentTime) >= 10 {
+                            self.logger.error("sensorless Go dark restoration did not finish within ten seconds; continuing recovery every second")
                             self.darkRestoreStartedAt = nil
                             self.stopDarkTimer()
+                            self.retryDarkRecovery()
                         }
                     }
                 }
@@ -1049,11 +1286,13 @@ final class DimmerController {
     // One timer drives the fade either way and, while dark, watches for the input or lid move that
     // ends it; the hardware poll reads `darkness` and does the ramping and gamma work as it does for the lid.
     private func runDarkTimer() {
-        guard darkTimer == nil else { return }
+        let interval = desiredDarkTimerInterval
+        if let darkTimer, abs(darkTimer.timeInterval - interval) < 0.001 { return }
+        darkTimer?.invalidate()
         var last = ProcessInfo.processInfo.systemUptime
-        darkTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30, repeats: true) { [weak self] _ in
+        let scheduled = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] timer in
             Task { @MainActor in
-                guard let self else { return }
+                guard let self, self.darkTimer === timer else { return }
                 guard !self.paused, !self.preparingForSleep else { return }
                 let now = ProcessInfo.processInfo.systemUptime
                 let step = now - last
@@ -1062,30 +1301,66 @@ final class DimmerController {
                                                    reduceMotion: DisplayAccessibility.shared.preferences.reduceMotion)
                 if self.lidSensorState == .unavailable { self.pollDarkness() }
                 if self.isDark {
-                    let input = InputActivity.lastInput()
+                    let input = self.lastInput()
                     if GoDark.shouldWake(idleSeconds: input.seconds, now: now,
                                          darkAt: self.darkAt, angle: self.rawSample?.angle,
                                          startAngle: self.darkStartAngle) {
                         self.logger.info("go dark woken; last input \(input.kind, privacy: .public) \(input.seconds, privacy: .public) s ago, angle=\(self.rawSample?.angle ?? -1, privacy: .public)° from \(self.darkStartAngle ?? -1, privacy: .public)°")
                         self.wakeFromDark()
+                    } else if self.darkness >= 1 {
+                        self.runDarkTimer()
                     }
                 } else {
-                    if self.darkness == 0 {
-                        if self.lidSensorState == .unavailable {
-                            self.pollDarkness()
-                        } else {
-                            self.stopDarkTimer()
-                        }
-                    }
+                    if self.darkness == 0, self.lidSensorState != .unavailable { self.stopDarkTimer() }
                 }
             }
         }
-        darkTimer?.tolerance = 0.005
+        scheduled.tolerance = interval == Self.darkHoldInterval ? 0.01 : 0.005
+        darkTimer = scheduled
     }
 
     private func stopDarkTimer() {
         darkTimer?.invalidate()
         darkTimer = nil
+    }
+
+    private func retryDarkRecovery() {
+        cancelDarkRecovery()
+        let gate = darkRecoveryGate
+        let recoveryGeneration = gate.current
+        let pollGate = pollGeneration
+        darkRecoveryTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, !self.paused, !self.preparingForSleep, !self.isDark,
+                      self.darkness == 0, self.lidSensorState == .unavailable,
+                      gate.isCurrent(recoveryGeneration) else { return }
+                guard !self.darkRecoveryInFlight else { return }
+                self.darkRecoveryInFlight = true
+                let pollGen = pollGate.current
+                self.work.async { [weak self, hardware = self.hardware] in
+                    guard gate.isCurrent(recoveryGeneration), pollGate.isCurrent(pollGen) else {
+                        Task { @MainActor in self?.darkRecoveryInFlight = false }
+                        return
+                    }
+                    let resolved = (try? hardware.darkTick(darkness: 0, generation: pollGen, gate: pollGate)) == true
+                    Task { @MainActor in
+                        guard let self else { return }
+                        self.darkRecoveryInFlight = false
+                        if resolved, gate.isCurrent(recoveryGeneration) {
+                            self.cancelDarkRecovery()
+                        }
+                    }
+                }
+            }
+        }
+        darkRecoveryTimer?.tolerance = 0.1
+    }
+
+    private func cancelDarkRecovery() {
+        darkRecoveryGate.cancel()
+        darkRecoveryTimer?.invalidate()
+        darkRecoveryTimer = nil
+        darkRecoveryInFlight = false
     }
 
     #if DEBUG
@@ -1094,6 +1369,8 @@ final class DimmerController {
     }
 
     var darkTimerScheduledForTesting: Bool { darkTimer != nil }
+    var darkTimerIntervalForTesting: TimeInterval? { darkTimer?.timeInterval }
+    var darkRecoveryTimerScheduledForTesting: Bool { darkRecoveryTimer != nil }
     var darknessForTesting: Double { darkness }
     func pollForTesting() { poll() }
 
@@ -1116,6 +1393,7 @@ final class DimmerController {
 
         paused = false
         controlFailureNeedsResume = false
+        retryKeyboardControlNow()
         angle = nil
         errorMessage = L10n.string("Reconnecting to lid sensor…")
         start()
@@ -1126,6 +1404,7 @@ final class DimmerController {
             performResume()
         } else {
             paused = true
+            pollSession += 1
             probeRetryTimer?.invalidate()
             probeRetryTimer = nil
             keyboardYielded = false
@@ -1135,7 +1414,7 @@ final class DimmerController {
             timer = nil
             pollPending = false
             pollGeneration.cancel()
-            work.async { [hardware] in hardware.restoreAndClose() }
+            work.async { [hardware] in hardware.restoreAndClose(forgetScreenBaseline: true) }
             retryPausedRecovery()
             errorMessage = L10n.string("Paused.")
         }
@@ -1174,6 +1453,7 @@ final class DimmerController {
 
     func prepareForSleep() {
         preparingForSleep = true
+        pollSession += 1
         probeRetryTimer?.invalidate()
         probeRetryTimer = nil
         pauseTimer?.invalidate()
@@ -1184,7 +1464,7 @@ final class DimmerController {
         pollGeneration.cancel()
         // Synchronous: the Mac may suspend the process before an async restore runs, leaving the screen
         // dim and the gamma black through sleep.
-        work.sync { hardware.restoreAndClose(resetKeyboardYield: false) }
+        work.sync { hardware.restoreAndClose(resetKeyboardYield: false, forgetScreenBaseline: true) }
     }
 
     func resumeAfterWake() {
@@ -1192,14 +1472,16 @@ final class DimmerController {
         // Timers do not run while the Mac sleeps, so the deadline is checked on wake.
         if resumeIfPauseExpired() { return }
         if paused, let target = resumeAt, let token = pauseToken { armPauseTimer(until: target, token: token) }
-        // Hardware failures still require Pause and Resume; a keyboard yield keeps lid polling alive.
+        // A user yield is separate from recoverable control errors.
         if paused { retryPausedRecovery() }
-        guard !paused, !controlFailureNeedsResume else { return }
+        guard !paused else { return }
+        retryKeyboardControlNow()
         errorMessage = L10n.string("Reconnecting after sleep…")
         start()
     }
 
     func stop() {
+        pollSession += 1
         probeRetryTimer?.invalidate()
         probeRetryTimer = nil
         pauseTimer?.invalidate()
@@ -1224,7 +1506,9 @@ final class DimmerController {
                     // A timer task may already be queued when Resume cancels it. The worker serialises
                     // recovery with all hardware polls; reject cancelled work before touching journals.
                     guard gate.isCurrent(generation) else { return }
-                    let resolved = (try? hardware.retryKeyboardRecovery()) == true
+                    let displayResolved = hardware.retryDisplayRecovery()
+                    let keyboardResolved = (try? hardware.retryKeyboardRecovery()) == true
+                    let resolved = displayResolved && keyboardResolved
                     Task { @MainActor in
                         if let self, resolved, gate.isCurrent(generation) {
                             self.cancelKeyboardRecovery()
@@ -1251,7 +1535,11 @@ final class DimmerController {
             guard let self = self else { return }
             self.hardware.resumeKeyboard()
         }
-        poll()
+        if timer != nil { poll() }
+    }
+
+    private func retryKeyboardControlNow() {
+        work.sync { hardware.retryKeyboardControlNow() }
     }
 
     private func publish(_ sample: HardwarePoll, keyboardEpochCurrent: Bool) {
@@ -1266,7 +1554,10 @@ final class DimmerController {
             screenStatus = newScreenStatus
         }
         if keyboardEpochCurrent {
-            if keyboardYielded != (sample.keyboardStatus != nil) { keyboardYielded = sample.keyboardStatus != nil }
+            let yieldStatus = L10n.string("Keyboard brightness changed outside Dimmer; control paused to respect it.")
+            let isYielded = sample.keyboardStatus == yieldStatus
+            if keyboardYielded != isYielded { keyboardYielded = isYielded }
+            keyboardControlFailed = sample.keyboardStatus == L10n.string("Keyboard dimming failed; retrying automatically. Screen and privacy control continue.")
             let message = sample.keyboardStatus ?? L10n.string("Active")
             if errorMessage != message { errorMessage = message }
         }
@@ -1293,11 +1584,15 @@ final class DimmerController {
         let generation = pollGeneration.current
         let gate = pollGeneration
         let capturedEpoch = keyboardEpoch
+        let capturedSession = pollSession
         work.async { [weak self, hardware] in
             let result: Result<HardwarePoll, Error>
+            let heldTransientReadFailure: Bool
             do {
                 result = .success(try hardware.poll(keyboardRange: keyboardRange, screenRange: screenRange, dimsKeyboard: keyboard, dimsScreen: screen, darkness: darkness, generation: generation, gate: gate))
+                heldTransientReadFailure = false
             } catch {
+                heldTransientReadFailure = hardware.isHoldingSensorReadFailure
                 result = .failure(error)
             }
             Task { @MainActor in
@@ -1310,35 +1605,43 @@ final class DimmerController {
                     if let written = sample.written {
                         self.lastHardwareLog = Date()
                         let target = keyboardRange.level(at: sample.angle)
-                        self.logger.info("angle=\(sample.angle, privacy: .public)° target=\(target, privacy: .public) written=\(written, privacy: .public) readback=\(sample.brightness, privacy: .public)")
+                        self.logger.info("angle=\(sample.angle, privacy: .public)° target=\(target, privacy: .public) written=\(written, privacy: .public) readback=\(sample.brightness ?? -1, privacy: .public)")
                     } else if Date().timeIntervalSince(self.lastHardwareLog) >= 10 {
                         self.lastHardwareLog = Date()
                         let target = keyboardRange.level(at: sample.angle)
-                        self.logger.info("angle=\(sample.angle, privacy: .public)° target=\(target, privacy: .public) readback=\(sample.brightness, privacy: .public)")
+                        self.logger.info("angle=\(sample.angle, privacy: .public)° target=\(target, privacy: .public) readback=\(sample.brightness ?? -1, privacy: .public)")
                     }
                 case .failure(let error):
-                    guard gate.isCurrent(generation), !self.preparingForSleep else { break }
-                    if !(error is PollCancelled) {
-                        self.rawSample = nil
-                        self.angle = nil
-                        self.hasLidSample = false
+                    if let cancelled = error as? PollCancelled, let sample = cancelled.sample,
+                       self.timer != nil, !self.preparingForSleep {
+                        self.angle = cancelled.angle
+                        self.rawSample = sample
                     }
+                    guard capturedSession == self.pollSession, !self.preparingForSleep else { break }
+                    if error is PollCancelled || heldTransientReadFailure { break }
+                    self.rawSample = nil
+                    self.angle = nil
+                    self.hasLidSample = false
                     if let sensorError = error as? SensorError, case .unavailable = sensorError {
+                        self.pollSession += 1
+                        self.pollPending = false
                         self.pollGeneration.cancel()
                         self.timer?.invalidate()
                         self.timer = nil
-                        self.setSensorlessStatus()
-                        self.work.async { [hardware] in hardware.restoreAndClose() }
+                        self.enterSensorlessMode()
                     } else if error is SensorError {
+                        self.pollPending = false
                         self.retryAfter = Date().addingTimeInterval(2)
-                    } else if !(error is PollCancelled), error is BacklightError || (error as NSError).domain == "Dimmer" {
+                    } else if (error as NSError).domain == "Dimmer" {
+                        self.pollPending = false
                         self.controlFailureNeedsResume = true
                         self.timer?.invalidate()
                         self.timer = nil
-                    } else if !(error is PollCancelled) {
+                    } else {
+                        self.pollPending = false
                         self.retryAfter = Date().addingTimeInterval(2)
                     }
-                    if !(error is PollCancelled) { self.errorMessage = error.localizedDescription }
+                    self.errorMessage = error.localizedDescription
                 }
                 if self.pollPending {
                     self.pollPending = false

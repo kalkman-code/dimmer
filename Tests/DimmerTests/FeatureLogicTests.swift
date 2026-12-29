@@ -437,6 +437,190 @@ final class AngleBlurTests: XCTestCase {
         XCTAssertEqual(fresh.angleBlurRange, .blurDefault)
         XCTAssertFalse(fresh.angleBlurEnabled)
     }
+
+    private func makeFeaturesWithWindows() throws -> (DimmerFeatures, FakeOverlayWindowFactory, UserDefaults, String) {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        let screen = PrivacyOverlayScreen(displayID: 1, frame: NSRect(x: 0, y: 0, width: 1440, height: 900))
+        let factory = FakeOverlayWindowFactory(screens: [screen])
+        let manager = DimmerBlurOverlayManager(factory: factory, notificationCenter: NotificationCenter())
+        let features = DimmerFeatures(defaults: defaults, overlay: manager,
+                                      lastInput: { (100, "none") }, uptime: { 101 })
+        return (features, factory, defaults, suite)
+    }
+
+    func testPollWithAStillLidRestoresAHiddenAngleBlur() throws {
+        let (features, factory, defaults, suite) = try makeFeaturesWithWindows()
+        defer { features.stop(); defaults.removePersistentDomain(forName: suite) }
+        features.angleBlurEnabled = true
+        features.setLidAngle(80)
+        let window = try XCTUnwrap(factory.windows[1])
+        XCTAssertTrue(window.isVisible)
+
+        window.isVisible = false
+        features.setLidAngle(80)
+
+        XCTAssertTrue(window.isVisible)
+        XCTAssertEqual(window.applyCount, 1)
+        XCTAssertEqual(window.frameSetCount, 0)
+    }
+
+    func testPollWithAStillLidRestoresAHiddenLockedVeil() throws {
+        let (features, factory, defaults, suite) = try makeFeaturesWithWindows()
+        defer { features.stop(); defaults.removePersistentDomain(forName: suite) }
+        features.setLidAngle(110)
+        features.activatePrivacyBlurFromShortcut(at: 101, angle: 110)
+        let window = try XCTUnwrap(factory.windows[1])
+        XCTAssertTrue(features.privacyBlurActive)
+        XCTAssertTrue(window.isVisible)
+
+        window.isVisible = false
+        features.setLidAngle(110)
+
+        XCTAssertTrue(window.isVisible)
+    }
+
+    func testPollsWithAStillLidRepeatNoWindowChanges() throws {
+        let (features, factory, defaults, suite) = try makeFeaturesWithWindows()
+        defer { features.stop(); defaults.removePersistentDomain(forName: suite) }
+        for _ in 0..<100 { features.setLidAngle(110) }
+        XCTAssertTrue(factory.windows.isEmpty)
+
+        features.angleBlurEnabled = true
+        for _ in 0..<100 { features.setLidAngle(84) }
+        let window = try XCTUnwrap(factory.windows[1])
+        XCTAssertEqual([window.frameSetCount, window.applyCount, window.orderFrontCount, window.dismissCount], [0, 1, 1, 0])
+
+        for _ in 0..<100 { features.setLidAngle(76) }
+        XCTAssertEqual([window.frameSetCount, window.applyCount, window.orderFrontCount, window.dismissCount], [0, 2, 1, 0])
+
+        for _ in 0..<100 { features.setLidAngle(110) }
+        XCTAssertEqual([window.frameSetCount, window.applyCount, window.orderFrontCount, window.dismissCount], [0, 2, 1, 1])
+    }
+
+    func testBlurOverlayManagerSkipsUnchangedWindowsAndReconcilesScreenOrVisibilityChanges() async throws {
+        let first = PrivacyOverlayScreen(displayID: 1, frame: NSRect(x: 0, y: 0, width: 1440, height: 900))
+        let second = PrivacyOverlayScreen(displayID: 2, frame: NSRect(x: 1440, y: 0, width: 1920, height: 1080))
+        let factory = FakeOverlayWindowFactory(screens: [first])
+        let notifications = NotificationCenter()
+        let manager = DimmerBlurOverlayManager(factory: factory, notificationCenter: notifications)
+        defer { manager.stop() }
+
+        manager.update(privacyBlur: false, strength: 0, smoke: 0, reduceTransparency: false)
+        manager.update(privacyBlur: false, strength: 0, smoke: 0, reduceTransparency: false)
+        XCTAssertTrue(factory.windows.isEmpty)
+
+        manager.update(privacyBlur: true, strength: 0.7, smoke: 0.2, reduceTransparency: false)
+        let firstWindow = try XCTUnwrap(factory.windows[1])
+        XCTAssertEqual(firstWindow.frameSetCount, 0)
+        XCTAssertEqual(firstWindow.applyCount, 1)
+        XCTAssertEqual(firstWindow.orderFrontCount, 1)
+        XCTAssertTrue(firstWindow.isVisible)
+
+        for _ in 0..<5 {
+            manager.update(privacyBlur: true, strength: 0.7, smoke: 0.2, reduceTransparency: false)
+        }
+        XCTAssertEqual(firstWindow.frameSetCount, 0)
+        XCTAssertEqual(firstWindow.applyCount, 1)
+        XCTAssertEqual(firstWindow.orderFrontCount, 1)
+
+        firstWindow.isVisible = false
+        manager.update(privacyBlur: true, strength: 0.7, smoke: 0.2, reduceTransparency: false)
+        XCTAssertEqual(firstWindow.frameSetCount, 0)
+        XCTAssertEqual(firstWindow.applyCount, 1)
+        XCTAssertEqual(firstWindow.orderFrontCount, 2)
+        XCTAssertTrue(firstWindow.isVisible)
+
+        let resizedFirst = PrivacyOverlayScreen(displayID: 1, frame: NSRect(x: 0, y: 0, width: 1512, height: 982))
+        factory.currentScreens = [resizedFirst, second]
+        notifications.post(name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        try await Task.sleep(nanoseconds: 50_000_000)
+
+        XCTAssertEqual(firstWindow.frame, resizedFirst.frame)
+        XCTAssertEqual(firstWindow.frameSetCount, 1)
+        XCTAssertEqual(firstWindow.applyCount, 1)
+        let secondWindow = try XCTUnwrap(factory.windows[2])
+        XCTAssertEqual(secondWindow.frame, second.frame)
+        XCTAssertEqual(secondWindow.applyCount, 1)
+        XCTAssertEqual(secondWindow.orderFrontCount, 1)
+        XCTAssertTrue(secondWindow.isVisible)
+
+        factory.currentScreens = [resizedFirst]
+        notifications.post(name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        try await Task.sleep(nanoseconds: 50_000_000)
+        XCTAssertTrue(secondWindow.closed)
+
+        manager.update(privacyBlur: false, strength: 0, smoke: 0, reduceTransparency: false)
+        XCTAssertEqual(firstWindow.dismissCount, 1)
+        XCTAssertFalse(firstWindow.isVisible)
+
+        manager.update(privacyBlur: false, strength: 0, smoke: 0, reduceTransparency: false)
+        XCTAssertEqual(firstWindow.dismissCount, 1)
+
+        manager.update(privacyBlur: true, strength: 0.7, smoke: 0.2, reduceTransparency: false)
+        XCTAssertEqual(firstWindow.applyCount, 2)
+        XCTAssertEqual(firstWindow.orderFrontCount, 3)
+        XCTAssertTrue(firstWindow.isVisible)
+    }
+}
+
+@MainActor
+private final class FakeOverlayWindow: PrivacyBlurWindowHandle {
+    var frame: NSRect
+    var isVisible = false
+    private(set) var frameSetCount = 0
+    private(set) var applyCount = 0
+    private(set) var orderFrontCount = 0
+    private(set) var dismissCount = 0
+    private(set) var closed = false
+
+    init(frame: NSRect) {
+        self.frame = frame
+    }
+
+    func setFrame(_ frame: NSRect) {
+        self.frame = frame
+        frameSetCount += 1
+    }
+
+    func apply(alpha: CGFloat, smoke: Double, reduceTransparency: Bool) {
+        applyCount += 1
+    }
+
+    func orderFront() {
+        isVisible = true
+        orderFrontCount += 1
+    }
+
+    func dismiss() {
+        isVisible = false
+        dismissCount += 1
+    }
+
+    func close() {
+        isVisible = false
+        closed = true
+    }
+
+    func describe() -> String { "fake" }
+}
+
+@MainActor
+private final class FakeOverlayWindowFactory: PrivacyBlurWindowFactory {
+    var currentScreens: [PrivacyOverlayScreen]
+    private(set) var windows: [CGDirectDisplayID: FakeOverlayWindow] = [:]
+
+    init(screens: [PrivacyOverlayScreen]) {
+        self.currentScreens = screens
+    }
+
+    func screens() -> [PrivacyOverlayScreen] { currentScreens }
+
+    func makeWindow(for screen: PrivacyOverlayScreen) -> any PrivacyBlurWindowHandle {
+        let window = FakeOverlayWindow(frame: screen.frame)
+        windows[screen.displayID] = window
+        return window
+    }
 }
 
 @MainActor
@@ -444,10 +628,12 @@ private final class AngleBlurRecorder: PrivacyBlurOverlay {
     private(set) var visible = false
     private(set) var strength = 0.0
     private(set) var smoke = 0.0
+    private(set) var updateCount = 0
     var onUpdate: ((Double, Bool) -> Void)?
 
     func update(privacyBlur: Bool, strength: Double, smoke: Double, reduceTransparency: Bool) {
         defer { onUpdate?(strength, privacyBlur) }
+        updateCount += 1
         visible = privacyBlur
         self.strength = strength
         self.smoke = smoke

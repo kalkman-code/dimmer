@@ -81,46 +81,6 @@
         }
       }
     },
-    "%@ Activate to type an exact value." : {
-      "localizations" : {
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Activate to type an exact value."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Activa para escribir un valor exacto."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Ative para digitar um valor exato."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Aktiviere das Feld, um einen genauen Wert einzugeben."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Activez pour saisir une valeur exacte."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 正確な値を入力するには、この項目を操作してください。"
-          }
-        }
-      }
-    },
     "%@ angle" : {
       "localizations" : {
         "en-GB" : {
@@ -150,7 +110,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ : angle"
+            "value" : "%@ : angle"
           }
         },
         "ja" : {
@@ -190,7 +150,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ : luminosité"
+            "value" : "%@ : luminosité"
           }
         },
         "ja" : {
@@ -230,53 +190,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ : valeur exacte"
+            "value" : "%@ : valeur exacte"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@の正確な値"
-          }
-        }
-      }
-    },
-    "%@ Return applies. Escape cancels." : {
-      "localizations" : {
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Return applies. Escape cancels."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Intro aplica. Esc cancela."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Return aplica. Esc cancela."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Eingabetaste übernimmt. Escape bricht ab."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Entrée valide. Échap annule."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Returnで適用、Escapeでキャンセルします。"
           }
         }
       }
@@ -929,52 +849,202 @@
     },
     "Blur by angle preview, %lld percent, %@" : {
       "localizations" : {
-        "en-GB" : { "stringUnit" : { "state" : "translated", "value" : "Blur by angle preview, %1$lld percent, %2$@" } },
-        "es" : { "stringUnit" : { "state" : "translated", "value" : "Vista previa del desenfoque por ángulo, %lld por ciento, %@" } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Prévia do desfoque por ângulo, %lld por cento, %@" } },
-        "de" : { "stringUnit" : { "state" : "translated", "value" : "Vorschau der Winkelunschärfe, %1$lld Prozent, %2$@" } },
-        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Aperçu du flou par angle, %1$lld pour cent, %2$@" } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "角度によるぼかしのプレビュー、%1$lldパーセント、%2$@" } }
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blur by angle preview, %1$lld percent, %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vista previa del desenfoque por ángulo, %lld por ciento, %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prévia do desfoque por ângulo, %lld por cento, %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorschau der Winkelunschärfe, %1$lld Prozent, %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aperçu du flou par angle, %1$lld pour cent, %2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "角度によるぼかしのプレビュー、%1$lldパーセント、%2$@"
+          }
+        }
       }
     },
     "Privacy veil preview, %lld percent, %@" : {
       "localizations" : {
-        "en-GB" : { "stringUnit" : { "state" : "translated", "value" : "Privacy veil preview, %1$lld percent, %2$@" } },
-        "es" : { "stringUnit" : { "state" : "translated", "value" : "Vista previa del velo de privacidad, %lld por ciento, %@" } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Prévia do véu de privacidade, %lld por cento, %@" } },
-        "de" : { "stringUnit" : { "state" : "translated", "value" : "Vorschau des Sichtschutzes, %1$lld Prozent, %2$@" } },
-        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Aperçu du voile de confidentialité, %1$lld pour cent, %2$@" } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "プライバシーベールのプレビュー、%1$lldパーセント、%2$@" } }
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy veil preview, %1$lld percent, %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vista previa del velo de privacidad, %lld por ciento, %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prévia do véu de privacidade, %lld por cento, %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorschau des Sichtschutzes, %1$lld Prozent, %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aperçu du voile de confidentialité, %1$lld pour cent, %2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プライバシーベールのプレビュー、%1$lldパーセント、%2$@"
+          }
+        }
       }
     },
     "Snap to blur preview, %lld percent, %@" : {
       "localizations" : {
-        "en-GB" : { "stringUnit" : { "state" : "translated", "value" : "Snap to blur preview, %1$lld percent, %2$@" } },
-        "es" : { "stringUnit" : { "state" : "translated", "value" : "Vista previa del desenfoque al cerrar de golpe, %lld por ciento, %@" } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Prévia do desfoque ao fechar rapidamente, %lld por cento, %@" } },
-        "de" : { "stringUnit" : { "state" : "translated", "value" : "Vorschau der Unschärfe beim schnellen Schließen, %1$lld Prozent, %2$@" } },
-        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Aperçu du flou à la fermeture brusque, %1$lld pour cent, %2$@" } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ふたを素早く閉じたときのぼかしのプレビュー、%1$lldパーセント、%2$@" } }
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snap to blur preview, %1$lld percent, %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vista previa del desenfoque al cerrar de golpe, %lld por ciento, %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prévia do desfoque ao fechar rapidamente, %lld por cento, %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorschau der Unschärfe beim schnellen Schließen, %1$lld Prozent, %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aperçu du flou à la fermeture brusque, %1$lld pour cent, %2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ふたを素早く閉じたときのぼかしのプレビュー、%1$lldパーセント、%2$@"
+          }
+        }
       }
     },
     "Privacy veil blur strength" : {
       "localizations" : {
-        "en-GB" : { "stringUnit" : { "state" : "translated", "value" : "Privacy veil blur strength" } },
-        "es" : { "stringUnit" : { "state" : "translated", "value" : "Intensidad del desenfoque del velo de privacidad" } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Intensidade do desfoque do véu de privacidade" } },
-        "de" : { "stringUnit" : { "state" : "translated", "value" : "Unschärfestärke des Sichtschutzes" } },
-        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Intensité du flou du voile de confidentialité" } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "プライバシーベールのぼかしの強さ" } }
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy veil blur strength"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intensidad del desenfoque del velo de privacidad"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intensidade do desfoque do véu de privacidade"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unschärfestärke des Sichtschutzes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intensité du flou du voile de confidentialité"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プライバシーベールのぼかしの強さ"
+          }
+        }
       }
     },
     "Snap blur strength" : {
       "localizations" : {
-        "en-GB" : { "stringUnit" : { "state" : "translated", "value" : "Snap blur strength" } },
-        "es" : { "stringUnit" : { "state" : "translated", "value" : "Intensidad del desenfoque al cerrar de golpe" } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Intensidade do desfoque ao fechar rapidamente" } },
-        "de" : { "stringUnit" : { "state" : "translated", "value" : "Stärke der Unschärfe beim schnellen Zuklappen" } },
-        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Intensité du flou à la fermeture brusque" } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "スナップ時のぼかしの強さ" } }
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snap blur strength"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intensidad del desenfoque al cerrar de golpe"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intensidade do desfoque ao fechar rapidamente"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stärke der Unschärfe beim schnellen Zuklappen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intensité du flou à la fermeture brusque"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スナップ時のぼかしの強さ"
+          }
+        }
       }
     },
     "Blur when the lid is snapped into the zone" : {
@@ -1297,46 +1367,6 @@
         }
       }
     },
-    "Could not %@ Launch at Login: %@" : {
-      "localizations" : {
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Could not %1$@ Launch at Login: %2$@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo realizar la acción %@ en Abrir al iniciar sesión: %@"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Não foi possível realizar a ação %@ em Abrir no Início da Sessão: %@"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„Beim Anmelden öffnen“ konnte nicht %1$@ werden: %2$@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossible de %1$@ « Ouvrir à la session » : %2$@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ログイン時に起動を%@できませんでした：%@"
-          }
-        }
-      }
-    },
     "Could not create a keep-awake assertion (%d)." : {
       "localizations" : {
         "en-GB" : {
@@ -1407,7 +1437,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossible de désactiver « Ouvrir à la session » : %@"
+            "value" : "Impossible de désactiver « Ouvrir à la session » : %@"
           }
         },
         "ja" : {
@@ -1448,7 +1478,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossible d’activer « Ouvrir à la session » : %@"
+            "value" : "Impossible d’activer « Ouvrir à la session » : %@"
           }
         },
         "ja" : {
@@ -1608,7 +1638,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fumée dense : presque noir, seules les formes restent visibles."
+            "value" : "Fumée dense : presque noir, seules les formes restent visibles."
           }
         },
         "ja" : {
@@ -2050,7 +2080,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dimmer suit l’angle du couvercle de votre MacBook et atténue le clavier et l’écran à mesure qu’il se ferme."
+            "value" : "Dimmer suit l’angle du couvercle de votre MacBook et atténue le clavier et l’écran à mesure que le couvercle se ferme."
           }
         },
         "ja" : {
@@ -2061,42 +2091,42 @@
         }
       }
     },
-    "Screen and privacy control continue. Pause and resume to reconnect the keyboard." : {
+    "Keyboard dimming failed; retrying automatically. Screen and privacy control continue." : {
       "localizations" : {
         "en-GB" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Screen and privacy control continue. Pause and resume to reconnect the keyboard."
+            "value" : "Keyboard dimming failed; retrying automatically. Screen and privacy control continue."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El control de pantalla y privacidad continúa. Pausa y reanuda para volver a conectar el teclado."
+            "value" : "Ha fallado la atenuación del teclado; se volverá a intentar automáticamente. El control de pantalla y privacidad continúa."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O controle da tela e da privacidade continua. Pause e retome para reconectar o teclado."
+            "value" : "A atenuação do teclado falhou; haverá novas tentativas automáticas. O controle da tela e da privacidade continua."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bildschirmsteuerung und Sichtschutz laufen weiter. Pausiere und setze fort, um die Tastatur wieder zu verbinden."
+            "value" : "Tastaturdimmen fehlgeschlagen; Dimmer versucht es automatisch erneut. Bildschirmsteuerung und Sichtschutz laufen weiter."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le contrôle de l’écran et de la confidentialité continue. Mettez en pause puis reprenez pour reconnecter le clavier."
+            "value" : "La gradation du clavier a échoué ; Dimmer réessaiera automatiquement. Le contrôle de l’écran et de la confidentialité continue."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "画面とプライバシーの制御は続行中です。キーボードを再接続するには、一時停止してから再開してください。"
+            "value" : "キーボードの調光に失敗しました。自動的に再試行します。画面とプライバシーの制御は続きます。"
           }
         }
       }
@@ -2370,7 +2400,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dimmer : %1$@\nBuild : %2$@\nmacOS : %3$@\nModèle de Mac : %4$@"
+            "value" : "Dimmer : %1$@\nBuild : %2$@\nmacOS : %3$@\nModèle de Mac : %4$@"
           }
         },
         "ja" : {
@@ -2490,7 +2520,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dimmer continue de fonctionner. Ouvrez-le depuis Applications ou Spotlight pour afficher les réglages, puis activez « Afficher dans la barre des menus » pour rétablir l’icône."
+            "value" : "Dimmer continue de fonctionner. Ouvrez-le depuis Applications ou Spotlight pour afficher les réglages, puis activez « Afficher dans la barre des menus » pour rétablir l’icône."
           }
         },
         "ja" : {
@@ -2850,7 +2880,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Faites glisser une extrémité horizontalement pour régler son angle, ou verticalement pour régler sa luminosité. Tab sélectionne une valeur ; Entrée la modifie et Échap annule."
+            "value" : "Faites glisser une extrémité horizontalement pour régler son angle, ou verticalement pour régler sa luminosité. Tab sélectionne une valeur ; Entrée la modifie et Échap annule."
           }
         },
         "ja" : {
@@ -3010,7 +3040,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dépoli : un léger voile."
+            "value" : "Dépoli : un léger voile."
           }
         },
         "ja" : {
@@ -3090,7 +3120,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Complet : rien n’est lisible à l’écran."
+            "value" : "Complet : rien n’est lisible à l’écran."
           }
         },
         "ja" : {
@@ -3210,7 +3240,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Masquer Dimmer dans la barre des menus ?"
+            "value" : "Masquer Dimmer dans la barre des menus ?"
           }
         },
         "ja" : {
@@ -3821,46 +3851,6 @@
         }
       }
     },
-    "Keyboard brightness changed outside Dimmer; pause and resume to reconnect." : {
-      "localizations" : {
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keyboard brightness changed outside Dimmer; pause and resume to reconnect."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El brillo del teclado cambió fuera de Dimmer; pausa y reanuda para volver a conectarlo."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O brilho do teclado foi alterado fora do Dimmer; pause e retome para reconectar."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Tastaturhelligkeit wurde außerhalb von Dimmer geändert. Pausiere und setze fort, um die Verbindung wiederherzustellen."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La luminosité du clavier a été modifiée en dehors de Dimmer. Mettez en pause puis reprenez pour rétablir la connexion."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dimmer以外でキーボードの明るさが変更されました。再接続するには一時停止してから再開してください。"
-          }
-        }
-      }
-    },
     "Keyboard high end" : {
       "localizations" : {
         "en-GB" : {
@@ -4170,7 +4160,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fumée légère : plus sombre, l’écran éclaire moins la pièce."
+            "value" : "Fumée légère : plus sombre, l’écran éclaire moins la pièce."
           }
         },
         "ja" : {
@@ -4210,7 +4200,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Léger : les grands caractères restent lisibles."
+            "value" : "Léger : les grands caractères restent lisibles."
           }
         },
         "ja" : {
@@ -4330,7 +4320,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Moyen : les formes sont visibles, pas les mots."
+            "value" : "Moyen : les formes sont visibles, pas les mots."
           }
         },
         "ja" : {
@@ -4531,7 +4521,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucun : la zone ne produit aucun effet visible."
+            "value" : "Aucun : la zone ne produit aucun effet visible."
           }
         },
         "ja" : {
@@ -4571,7 +4561,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucun : le raccourci ne produit aucun effet visible."
+            "value" : "Aucun : le raccourci ne produit aucun effet visible."
           }
         },
         "ja" : {
@@ -4698,6 +4688,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "オフ"
+          }
+        }
+      }
+    },
+    "on, %@" : {
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "on, %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "activado, %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ativado, %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein, %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "activé, %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オン、%@"
           }
         }
       }
@@ -4931,7 +4961,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fonctionne uniquement lorsque le Voile de confidentialité est activé. Floute tous les écrans dans n’importe quelle app, même si la fermeture brusque est désactivée ; toute saisie l’efface. Cliquez pour enregistrer votre propre raccourci."
+            "value" : "Fonctionne uniquement lorsque le voile de confidentialité est activé. Floute tous les écrans dans n’importe quelle app, même si la fermeture brusque est désactivée ; toute saisie l’efface. Cliquez pour enregistrer votre propre raccourci."
           }
         },
         "ja" : {
@@ -5219,46 +5249,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "プレビュー"
-          }
-        }
-      }
-    },
-    "Privacy" : {
-      "localizations" : {
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Privacy"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Privacidad"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Privacidade"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sichtschutz"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Confidentialité"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "プライバシー"
           }
         }
       }
@@ -6414,7 +6404,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fumée : un verre sombre sur l’écran."
+            "value" : "Fumée : un verre sombre sur l’écran."
           }
         },
         "ja" : {
@@ -8570,13 +8560,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bildschirm und Sichtschutz laufen weiter. Wählen Sie im Menüleistenbereich „Tastaturdimmen fortsetzen“, um die Tastatur wieder zu verbinden."
+            "value" : "Bildschirm und Sichtschutz laufen weiter. Wähle im Menüleistenbereich „Tastaturdimmen fortsetzen“, um die Tastatur wieder zu verbinden."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’écran et la confidentialité restent actifs. Choisissez « Reprendre la gradation du clavier » dans le panneau de la barre des menus pour reconnecter le clavier."
+            "value" : "L’écran et la confidentialité restent actifs. Choisissez « Reprendre la gradation du clavier » dans le panneau de la barre des menus pour reconnecter le clavier."
           }
         },
         "ja" : {
@@ -8736,7 +8726,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suspendre et quitter vous rendent le contrôle de la luminosité. Quitter rétablit le clavier, même si macOS l’a atténué. « Maintenir éveillé » évite la veille pendant la durée choisie, mais pas si le MacBook est fermé."
+            "value" : "Suspendre et quitter vous rendent le contrôle de la luminosité. Quitter rétablit le clavier, même si macOS l’a atténué. « Maintenir éveillé » évite la veille pendant la durée choisie, mais pas si le MacBook est fermé."
           }
         },
         "ja" : {
@@ -8770,13 +8760,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deaktivieren Sie in den Einstellungen „Beim Anmelden öffnen“. Beenden Sie Dimmer, um Helligkeit, automatische Tastaturbeleuchtung und Bildschirmfarben wiederherzustellen (auch wenn macOS die Tastatur gedimmt hat). Prüfen Sie, ob die Helligkeit zurück ist, bevor Sie Dimmer im Finder aus „Programme“ in den Papierkorb bewegen.\n\nOptionale Bereinigung nach dem Wiederherstellen und Beenden: Entfernen Sie Dimmers Einstellungen und verbliebene Wiederherstellungsdateien an den unten genannten Pfaden. Falls die Tastatur nicht zurückgesetzt wurde, bleibt die Wiederherstellungsdatei erhalten. Öffnen Sie Dimmer erneut, um den Vorgang abzuschließen."
+            "value" : "Deaktiviere in den Einstellungen „Beim Anmelden öffnen“. Beende Dimmer, um Helligkeit, automatische Tastaturbeleuchtung und Bildschirmfarben wiederherzustellen (auch wenn macOS die Tastatur gedimmt hat). Prüfe, ob die Helligkeit zurück ist, bevor du Dimmer im Finder aus „Programme“ in den Papierkorb bewegst.\n\nOptionale Bereinigung nach dem Wiederherstellen und Beenden: Entferne Dimmers Einstellungen und verbliebene Wiederherstellungsdateien an den unten genannten Pfaden. Falls die Tastatur nicht zurückgesetzt wurde, bleibt die Wiederherstellungsdatei erhalten. Öffne Dimmer erneut, um den Vorgang abzuschließen."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dans Réglages, désactivez « Ouvrir à la session ». Quittez Dimmer pour rétablir la luminosité, le réglage automatique du clavier et les couleurs de l’écran (même si macOS a atténué le clavier). Vérifiez le retour de la luminosité avant de déplacer Dimmer d’Applications vers la Corbeille dans le Finder.\n\nNettoyage facultatif après restauration et fermeture : supprimez les préférences de Dimmer et les fichiers de récupération restants aux emplacements ci-dessous. Si le clavier n’est pas rétabli, le fichier de récupération reste présent ; rouvrez Dimmer pour terminer."
+            "value" : "Dans Réglages, désactivez « Ouvrir à la session ». Quittez Dimmer pour rétablir la luminosité, le réglage automatique du clavier et les couleurs de l’écran (même si macOS a atténué le clavier). Vérifiez le retour de la luminosité avant de déplacer Dimmer d’Applications vers la Corbeille dans le Finder.\n\nNettoyage facultatif après restauration et fermeture : supprimez les préférences de Dimmer et les fichiers de récupération restants aux emplacements ci-dessous. Si le clavier n’est pas rétabli, le fichier de récupération reste présent ; rouvrez Dimmer pour terminer."
           }
         },
         "ja" : {
@@ -8869,12 +8859,42 @@
     },
     "Fades the keyboard and screen to off from any app. Unassigned until you record one. Typing or using the trackpad brings them back." : {
       "localizations" : {
-        "en-GB" : { "stringUnit" : { "state" : "translated", "value" : "Fades the keyboard and screen to off from any app. Unassigned until you record one. Typing or using the trackpad brings them back." } },
-        "es" : { "stringUnit" : { "state" : "translated", "value" : "Apaga gradualmente el teclado y la pantalla desde cualquier app. No está asignado hasta que grabes un atajo. Al escribir o usar el trackpad, vuelven a encenderse." } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Apaga gradualmente o teclado e a tela em qualquer app. Fica sem atalho até você gravar um. Digitar ou usar o trackpad os acende novamente." } },
-        "de" : { "stringUnit" : { "state" : "translated", "value" : "Blendet Tastatur und Bildschirm in jeder App aus. Bis zur Aufzeichnung nicht belegt. Tippen oder die Verwendung des Trackpads schalten sie wieder ein." } },
-        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Éteint progressivement le clavier et l’écran depuis toute app. Aucun raccourci avant enregistrement. La saisie ou l’utilisation du trackpad les rallume." } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "どのアプリからでもキーボードと画面を徐々に消灯します。ショートカットを記録するまで未割り当てです。入力またはトラックパッドの操作で再び点灯します。" } }
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fades the keyboard and screen to off from any app. Unassigned until you record one. Typing or using the trackpad brings them back."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apaga gradualmente el teclado y la pantalla desde cualquier app. No está asignado hasta que grabes un atajo. Al escribir o usar el trackpad, vuelven a encenderse."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apaga gradualmente o teclado e a tela em qualquer app. Fica sem atalho até você gravar um. Digitar ou usar o trackpad os acende novamente."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blendet Tastatur und Bildschirm in jeder App aus. Bis zur Aufzeichnung nicht belegt. Tippen oder die Verwendung des Trackpads schalten sie wieder ein."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Éteint progressivement le clavier et l’écran depuis toute app. Aucun raccourci avant enregistrement. La saisie ou l’utilisation du trackpad les rallume."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "どのアプリからでもキーボードと画面を徐々に消灯します。ショートカットを記録するまで未割り当てです。入力またはトラックパッドの操作で再び点灯します。"
+          }
+        }
       }
     },
     "Go dark shortcut" : {
@@ -9186,7 +9206,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rétablit la plage du clavier : éteint à %lld°, maximal à %lld°. Annuler avec Cmd+Z."
+            "value" : "Rétablit la plage du clavier : éteint à %lld°, maximal à %lld°. Annuler avec Cmd+Z."
           }
         },
         "ja" : {
@@ -9226,7 +9246,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rétablit la plage de l’écran : éteint à %lld°, maximal à %lld°. Annuler avec Cmd+Z."
+            "value" : "Rétablit la plage de l’écran : éteint à %lld°, maximal à %lld°. Annuler avec Cmd+Z."
           }
         },
         "ja" : {
@@ -9279,22 +9299,82 @@
     },
     "Restore privacy veil defaults" : {
       "localizations" : {
-        "en-GB" : { "stringUnit" : { "state" : "translated", "value" : "Restore privacy veil defaults" } },
-        "es" : { "stringUnit" : { "state" : "translated", "value" : "Restaurar el velo de privacidad" } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Restaurar o véu de privacidade" } },
-        "de" : { "stringUnit" : { "state" : "translated", "value" : "Sichtschutz zurücksetzen" } },
-        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rétablir le voile de confidentialité" } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "プライバシーベールを初期設定に戻す" } }
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore privacy veil defaults"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurar el velo de privacidad"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurar o véu de privacidade"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sichtschutz zurücksetzen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rétablir le voile de confidentialité"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プライバシーベールを初期設定に戻す"
+          }
+        }
       }
     },
     "Restores blur strength, clear speed and tint. It does not change the shortcut. Undo with Cmd+Z." : {
       "localizations" : {
-        "en-GB" : { "stringUnit" : { "state" : "translated", "value" : "Restores blur strength, clear speed and tint. It does not change the shortcut. Undo with Cmd+Z." } },
-        "es" : { "stringUnit" : { "state" : "translated", "value" : "Restaura la intensidad del desenfoque, la velocidad de borrado y el tinte. No cambia el atajo. Deshacer con Cmd+Z." } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Restaura a intensidade do desfoque, a velocidade para limpar e a tonalidade. Não altera o atalho. Desfaça com Cmd+Z." } },
-        "de" : { "stringUnit" : { "state" : "translated", "value" : "Setzt Unschärfestärke, Löschgeschwindigkeit und Farbton zurück. Der Kurzbefehl bleibt unverändert. Mit Cmd+Z rückgängig." } },
-        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rétablit l’intensité du flou, la vitesse d’effacement et la teinte. Le raccourci reste inchangé. Annuler avec Cmd+Z." } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ぼかしの強さ、解除速度、色合いを元に戻します。ショートカットは変わりません。Cmd+Zで取り消せます。" } }
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restores blur strength, clear speed and tint. It does not change the shortcut. Undo with Cmd+Z."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaura la intensidad del desenfoque, la velocidad de borrado y el tinte. No cambia el atajo. Deshacer con Cmd+Z."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaura a intensidade do desfoque, a velocidade para limpar e a tonalidade. Não altera o atalho. Desfaça com Cmd+Z."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setzt Unschärfestärke, Löschgeschwindigkeit und Farbton zurück. Der Kurzbefehl bleibt unverändert. Mit Cmd+Z widerrufen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rétablit l’intensité du flou, la vitesse d’effacement et la teinte. Le raccourci reste inchangé. Annuler avec Cmd+Z."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ぼかしの強さ、解除速度、色合いを元に戻します。ショートカットは変わりません。Cmd+Zで取り消せます。"
+          }
+        }
       }
     },
     "This shortcut is already used by %@. Choose another combination." : {
@@ -9320,7 +9400,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dieser Kurzbefehl wird bereits von %@ verwendet. Wählen Sie eine andere Kombination."
+            "value" : "Dieser Kurzbefehl wird bereits von %@ verwendet. Wähle eine andere Kombination."
           }
         },
         "fr" : {
@@ -9766,7 +9846,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dernière vérification : %@."
+            "value" : "Dernière vérification : %@."
           }
         },
         "ja" : {
@@ -9800,7 +9880,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Update anzeigen…"
+            "value" : "Update anzeigen …"
           }
         },
         "fr" : {
@@ -9966,7 +10046,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Intensité : %@"
+            "value" : "Intensité : %@"
           }
         },
         "ja" : {
@@ -10137,86 +10217,6 @@
         }
       }
     },
-    "Restore blur range" : {
-      "localizations" : {
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restore blur range"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restaurar rango del desenfoque"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restaurar intervalo do desfoque"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unschärfebereich wiederherstellen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rétablir la plage du flou"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ぼかし範囲を元に戻す"
-          }
-        }
-      }
-    },
-    "Restores the blur range to full at %lld°, none at %lld°. Undo with Cmd+Z." : {
-      "localizations" : {
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restores the blur range to full at %lld°, none at %lld°. Undo with Cmd+Z."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restaura el rango del desenfoque a máximo en %lld° y a ninguno en %lld°. Deshazlo con Cmd+Z."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restaura o intervalo do desfoque para máximo em %lld° e nenhum em %lld°. Desfaça com Cmd+Z."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Setzt den Unschärfebereich zurück: voll bei %lld°, keine bei %lld°. Mit Cmd+Z rückgängig."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rétablit le flou maximal à %lld° et nul à %lld°. Annulez avec Cmd+Z."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ぼかし範囲を、%lld°で最大、%lld°でなしに戻します。Cmd+Zで取り消せます。"
-          }
-        }
-      }
-    },
     "Include these details in your report. Dimmer never sends them anywhere. Update checks, if you allow them, send kalkmancode.co.uk only your IP address, the Dimmer and Sparkle versions and your preferred language." : {
       "localizations" : {
         "en-GB" : {
@@ -10240,7 +10240,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fügen Sie diese Angaben Ihrem Bericht bei. Dimmer sendet sie nie. Bei erlaubter Update-Suche erhält kalkmancode.co.uk nur Ihre IP-Adresse, die Versionen von Dimmer und Sparkle und Ihre bevorzugte Sprache."
+            "value" : "Füge diese Angaben deinem Bericht bei. Dimmer sendet sie nie. Wenn du die Suche nach Updates zulässt, erhält kalkmancode.co.uk nur deine IP-Adresse, die Versionen von Dimmer und Sparkle und deine bevorzugte Sprache."
           }
         },
         "fr" : {
@@ -10280,7 +10280,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dimmer fragt einmal täglich bei kalkmancode.co.uk nach einer neueren Version. Die Anfrage enthält nur Ihre IP-Adresse, die Versionen von Dimmer und Sparkle und Ihre bevorzugte Sprache."
+            "value" : "Dimmer fragt einmal täglich bei kalkmancode.co.uk nach einer neueren Version. Die Anfrage enthält nur deine IP-Adresse, die Versionen von Dimmer und Sparkle und deine bevorzugte Sprache."
           }
         },
         "fr" : {
@@ -10366,7 +10366,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’écran devient plus flou à mesure qu’il se ferme, entre les deux limites définies sur la barre. Désactivé si « Réduire la transparence » est activé ; suspendre, mettre en veille ou tout éteindre supprime le flou."
+            "value" : "L’écran devient plus flou à mesure que le couvercle se ferme, entre les deux limites définies sur la barre. Désactivé si « Réduire la transparence » est activé ; suspendre, mettre en veille ou tout éteindre supprime le flou."
           }
         },
         "ja" : {
@@ -10379,222 +10379,802 @@
     },
     "Snap tint" : {
       "localizations" : {
-        "en-GB" : { "stringUnit" : { "state" : "translated", "value" : "Snap tint" } },
-        "es" : { "stringUnit" : { "state" : "translated", "value" : "Tinte del cierre rápido" } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Tinta do fechamento rápido" } },
-        "de" : { "stringUnit" : { "state" : "translated", "value" : "Schnellschluss-Tönung" } },
-        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Teinte de fermeture rapide" } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "スナップ時の色合い" } }
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snap tint"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinte del cierre rápido"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinta do fechamento rápido"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schnellschluss-Tönung"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teinte de fermeture rapide"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スナップ時の色合い"
+          }
+        }
       }
     },
     "Privacy veil tint" : {
       "localizations" : {
-        "en-GB" : { "stringUnit" : { "state" : "translated", "value" : "Privacy veil tint" } },
-        "es" : { "stringUnit" : { "state" : "translated", "value" : "Tinte del velo de privacidad" } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Tonalidade do véu de privacidade" } },
-        "de" : { "stringUnit" : { "state" : "translated", "value" : "Farbton des Sichtschutz-Schleiers" } },
-        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Teinte du voile de confidentialité" } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "プライバシーベールの色合い" } }
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy veil tint"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinte del velo de privacidad"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tonalidade do véu de privacidade"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farbton des Sichtschutz-Schleiers"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teinte du voile de confidentialité"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プライバシーベールの色合い"
+          }
+        }
       }
     },
     "Blur tint" : {
       "localizations" : {
-        "en-GB" : { "stringUnit" : { "state" : "translated", "value" : "Blur tint" } },
-        "es" : { "stringUnit" : { "state" : "translated", "value" : "Tinte del desenfoque" } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Tinta do desfoque" } },
-        "de" : { "stringUnit" : { "state" : "translated", "value" : "Unschärfefarbton" } },
-        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Teinte du flou" } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ぼかしの色合い" } }
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blur tint"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinte del desenfoque"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinta do desfoque"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unschärfefarbton"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teinte du flou"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ぼかしの色合い"
+          }
+        }
       }
     },
     "Sets the darkness of the snap veil" : {
       "localizations" : {
-        "en-GB" : { "stringUnit" : { "state" : "translated", "value" : "Sets the darkness of the snap veil" } },
-        "es" : { "stringUnit" : { "state" : "translated", "value" : "Define la oscuridad del velo de cierre rápido" } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Define o escurecimento do véu de fechamento rápido" } },
-        "de" : { "stringUnit" : { "state" : "translated", "value" : "Legt die Abdunklung des Schnellschluss-Schleiers fest" } },
-        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Règle l’assombrissement du voile de fermeture rapide" } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "スナップ時のベールの暗さを設定します" } }
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sets the darkness of the snap veil"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Define la oscuridad del velo de cierre rápido"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Define o escurecimento do véu de fechamento rápido"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt die Abdunklung des Schnellschluss-Schleiers fest"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Règle l’assombrissement du voile de fermeture rapide"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スナップ時のベールの暗さを設定します"
+          }
+        }
       }
     },
     "Sets the darkness of the shortcut veil" : {
       "localizations" : {
-        "en-GB" : { "stringUnit" : { "state" : "translated", "value" : "Sets the darkness of the shortcut veil" } },
-        "es" : { "stringUnit" : { "state" : "translated", "value" : "Define la oscuridad del velo del atajo" } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Define o escurecimento do véu do atalho" } },
-        "de" : { "stringUnit" : { "state" : "translated", "value" : "Legt die Abdunklung des Kurzbefehls-Schleiers fest" } },
-        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Règle l’assombrissement du voile du raccourci" } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ショートカットのベールの暗さを設定します" } }
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sets the darkness of the shortcut veil"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Define la oscuridad del velo del atajo"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Define o escurecimento do véu do atalho"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt die Abdunklung des Kurzbefehls-Schleiers fest"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Règle l’assombrissement du voile du raccourci"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ショートカットのベールの暗さを設定します"
+          }
+        }
       }
     },
     "Sets the darkness of the angle blur, scaled with its blur strength." : {
       "localizations" : {
-        "en-GB" : { "stringUnit" : { "state" : "translated", "value" : "Sets the darkness of the angle blur, scaled with its blur strength." } },
-        "es" : { "stringUnit" : { "state" : "translated", "value" : "Define la oscuridad del desenfoque angular según su intensidad." } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Define o escurecimento do desfoque por ângulo, proporcional à intensidade." } },
-        "de" : { "stringUnit" : { "state" : "translated", "value" : "Legt die Abdunklung der winkelabhängigen Unschärfe entsprechend ihrer Stärke fest." } },
-        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Règle l’assombrissement du flou selon l’angle, proportionnel à son intensité." } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "角度に応じたぼかしの暗さを、その強さに合わせて設定します。" } }
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sets the darkness of the angle blur, scaled with its blur strength."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Define la oscuridad del desenfoque angular según su intensidad."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Define o escurecimento do desfoque por ângulo, proporcional à intensidade."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt die Abdunklung der winkelabhängigen Unschärfe entsprechend ihrer Stärke fest."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Règle l’assombrissement du flou selon l’angle, proportionnel à son intensité."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "角度に応じたぼかしの暗さを、その強さに合わせて設定します。"
+          }
+        }
       }
     },
     "Restore blur defaults" : {
       "localizations" : {
-        "en-GB" : { "stringUnit" : { "state" : "translated", "value" : "Restore blur defaults" } },
-        "es" : { "stringUnit" : { "state" : "translated", "value" : "Restaurar valores del desenfoque" } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Restaurar predefinições do desfoque" } },
-        "de" : { "stringUnit" : { "state" : "translated", "value" : "Unschärfe-Standardwerte wiederherstellen" } },
-        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rétablir les réglages du flou" } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ぼかしの初期設定に戻す" } }
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore blur defaults"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurar valores del desenfoque"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurar predefinições do desfoque"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unschärfe-Standardwerte wiederherstellen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rétablir les réglages du flou"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ぼかしの初期設定に戻す"
+          }
+        }
       }
     },
     "Restores the blur range and tint to their defaults. Undo with Cmd+Z." : {
       "localizations" : {
-        "en-GB" : { "stringUnit" : { "state" : "translated", "value" : "Restores the blur range and tint to their defaults. Undo with Cmd+Z." } },
-        "es" : { "stringUnit" : { "state" : "translated", "value" : "Restaura el rango y el tinte del desenfoque a sus valores por omisión. Deshacer con Cmd+Z." } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Restaura o intervalo e a tonalidade do desfoque aos valores predefinidos. Desfaça com Cmd+Z." } },
-        "de" : { "stringUnit" : { "state" : "translated", "value" : "Setzt den Unschärfebereich und den Farbton auf die Standardwerte zurück. Mit Cmd+Z rückgängig." } },
-        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rétablit les réglages par défaut de la plage et de la teinte du flou. Annuler avec Cmd+Z." } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ぼかしの範囲と色合いをデフォルトに戻します。Cmd+Zで取り消せます。" } }
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restores the blur range and tint to their defaults. Undo with Cmd+Z."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaura el rango y el tinte del desenfoque a sus valores por omisión. Deshacer con Cmd+Z."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaura o intervalo e a tonalidade do desfoque aos valores predefinidos. Desfaça com Cmd+Z."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setzt den Unschärfebereich und den Farbton auf die Standardwerte zurück. Mit Cmd+Z widerrufen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rétablit les réglages par défaut de la plage et de la teinte du flou. Annuler avec Cmd+Z."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ぼかしの範囲と色合いをデフォルトに戻します。Cmd+Zで取り消せます。"
+          }
+        }
       }
     },
     "Apply veil look" : {
       "localizations" : {
-        "en-GB" : { "stringUnit" : { "state" : "translated", "value" : "Apply veil look" } },
-        "es" : { "stringUnit" : { "state" : "translated", "value" : "Aplicar aspecto del velo" } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Aplicar aparência do véu" } },
-        "de" : { "stringUnit" : { "state" : "translated", "value" : "Schleierdarstellung anwenden" } },
-        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Appliquer l’apparence du voile" } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ベールの見た目を適用" } }
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apply veil look"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplicar aspecto del velo"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplicar aparência do véu"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schleierdarstellung anwenden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appliquer l’apparence du voile"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ベールの見た目を適用"
+          }
+        }
       }
     },
     "Angle controls are unavailable because this Mac has no readable lid sensor." : {
       "localizations" : {
-        "en-GB" : { "stringUnit" : { "state" : "translated", "value" : "Angle controls are unavailable because this Mac has no readable lid sensor." } },
-        "es" : { "stringUnit" : { "state" : "translated", "value" : "Los controles de ángulo no están disponibles porque este Mac no tiene un sensor de tapa legible." } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Os controles de ângulo não estão disponíveis porque este Mac não tem um sensor da tampa legível." } },
-        "de" : { "stringUnit" : { "state" : "translated", "value" : "Winkelsteuerungen sind nicht verfügbar, weil dieser Mac keinen auslesbaren Deckelsensor hat." } },
-        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Les commandes d’angle sont indisponibles, car ce Mac ne possède pas de capteur de fermeture lisible." } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "このMacでは読み取れる蓋センサーがないため、角度コントロールは利用できません。" } }
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angle controls are unavailable because this Mac has no readable lid sensor."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los controles de ángulo no están disponibles porque este Mac no tiene un sensor de tapa legible."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os controles de ângulo não estão disponíveis porque este Mac não tem um sensor da tampa legível."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Winkelsteuerungen sind nicht verfügbar, weil dieser Mac keinen auslesbaren Deckelsensor hat."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les commandes d’angle sont indisponibles, car ce Mac ne possède pas de capteur du couvercle lisible."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このMacでは読み取れるふたのセンサーがないため、角度コントロールは利用できません。"
+          }
+        }
       }
     },
     "Blur by angle look" : {
       "localizations" : {
-        "en-GB" : { "stringUnit" : { "state" : "translated", "value" : "Blur by angle look" } },
-        "es" : { "stringUnit" : { "state" : "translated", "value" : "Aspecto del desenfoque por ángulo" } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Aparência do desfoque por ângulo" } },
-        "de" : { "stringUnit" : { "state" : "translated", "value" : "Darstellung der winkelabhängigen Unschärfe" } },
-        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Apparence du flou selon l’angle" } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "角度に応じたぼかしの見た目" } }
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blur by angle look"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aspecto del desenfoque por ángulo"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aparência do desfoque por ângulo"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Darstellung der winkelabhängigen Unschärfe"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apparence du flou selon l’angle"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "角度に応じたぼかしの見た目"
+          }
+        }
       }
     },
     "Charcoal" : {
       "localizations" : {
-        "en-GB" : { "stringUnit" : { "state" : "translated", "value" : "Charcoal" } },
-        "es" : { "stringUnit" : { "state" : "translated", "value" : "Carbón" } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Carvão" } },
-        "de" : { "stringUnit" : { "state" : "translated", "value" : "Kohle" } },
-        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Charbon" } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "チャコール" } }
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charcoal"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carbón"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carvão"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kohle"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charbon"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チャコール"
+          }
+        }
       }
     },
     "Custom" : {
       "localizations" : {
-        "en-GB" : { "stringUnit" : { "state" : "translated", "value" : "Custom" } },
-        "es" : { "stringUnit" : { "state" : "translated", "value" : "Personalizado" } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Personalizado" } },
-        "de" : { "stringUnit" : { "state" : "translated", "value" : "Benutzerdefiniert" } },
-        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Personnalisé" } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "カスタム" } }
-      }
-    },
-    "Frost" : {
-      "localizations" : {
-        "en-GB" : { "stringUnit" : { "state" : "translated", "value" : "Frost" } },
-        "es" : { "stringUnit" : { "state" : "translated", "value" : "Escarcha" } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Geada" } },
-        "de" : { "stringUnit" : { "state" : "translated", "value" : "Reif" } },
-        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Givre" } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "霜" } }
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personalizado"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personalizado"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benutzerdefiniert"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personnalisé"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カスタム"
+          }
+        }
       }
     },
     "Look" : {
       "localizations" : {
-        "en-GB" : { "stringUnit" : { "state" : "translated", "value" : "Look" } },
-        "es" : { "stringUnit" : { "state" : "translated", "value" : "Aspecto" } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Aparência" } },
-        "de" : { "stringUnit" : { "state" : "translated", "value" : "Darstellung" } },
-        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Apparence" } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "見た目" } }
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Look"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aspecto"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aparência"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Darstellung"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apparence"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "見た目"
+          }
+        }
       }
     },
     "Mist" : {
       "localizations" : {
-        "en-GB" : { "stringUnit" : { "state" : "translated", "value" : "Mist" } },
-        "es" : { "stringUnit" : { "state" : "translated", "value" : "Niebla" } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Névoa" } },
-        "de" : { "stringUnit" : { "state" : "translated", "value" : "Dunst" } },
-        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Brume" } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "霧" } }
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mist"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niebla"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Névoa"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dunst"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brume"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "霧"
+          }
+        }
       }
     },
     "No readable lid sensor. Privacy veil, Go dark and Keep awake are available." : {
       "localizations" : {
-        "en-GB" : { "stringUnit" : { "state" : "translated", "value" : "No readable lid sensor. Privacy veil, Go dark and Keep awake are available." } },
-        "es" : { "stringUnit" : { "state" : "translated", "value" : "No hay un sensor de tapa legible. El velo de privacidad, Apagar y Mantener despierto están disponibles." } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Não há um sensor da tampa legível. O véu de privacidade, Escurecer e Manter acordado estão disponíveis." } },
-        "de" : { "stringUnit" : { "state" : "translated", "value" : "Kein auslesbarer Deckelsensor. Datenschutzschleier, Abdunkeln und Wach halten sind verfügbar." } },
-        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Aucun capteur de fermeture lisible. Le voile de confidentialité, Assombrir et Garder éveillé restent disponibles." } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "読み取れる蓋センサーがありません。プライバシーベール、画面を暗くする機能、スリープ防止は利用できます。" } }
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No readable lid sensor. Privacy veil, Go dark and Keep awake are available."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay un sensor de tapa legible. El velo de privacidad, Apagar y Mantener activo están disponibles."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não há um sensor da tampa legível. O véu de privacidade, Apagar e Manter desperto estão disponíveis."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein auslesbarer Deckelsensor. Sichtschutz-Schleier, Verdunkeln und Wach halten sind verfügbar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun capteur du couvercle lisible. Le voile de confidentialité, Tout éteindre et Maintenir éveillé restent disponibles."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "読み取れるふたのセンサーがありません。プライバシーベール、消灯、スリープ防止は利用できます。"
+          }
+        }
       }
     },
     "Privacy veil look" : {
       "localizations" : {
-        "en-GB" : { "stringUnit" : { "state" : "translated", "value" : "Privacy veil look" } },
-        "es" : { "stringUnit" : { "state" : "translated", "value" : "Aspecto del velo de privacidad" } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Aparência do véu de privacidade" } },
-        "de" : { "stringUnit" : { "state" : "translated", "value" : "Darstellung des Datenschutzschleiers" } },
-        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Apparence du voile de confidentialité" } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "プライバシーベールの見た目" } }
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy veil look"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aspecto del velo de privacidad"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aparência do véu de privacidade"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Darstellung des Sichtschutz-Schleiers"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apparence du voile de confidentialité"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プライバシーベールの見た目"
+          }
+        }
       }
     },
     "Slate" : {
       "localizations" : {
-        "en-GB" : { "stringUnit" : { "state" : "translated", "value" : "Slate" } },
-        "es" : { "stringUnit" : { "state" : "translated", "value" : "Pizarra" } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Ardósia" } },
-        "de" : { "stringUnit" : { "state" : "translated", "value" : "Schiefer" } },
-        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ardoise" } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "スレート" } }
-      }
-    },
-    "Smoke" : {
-      "localizations" : {
-        "en-GB" : { "stringUnit" : { "state" : "translated", "value" : "Smoke" } },
-        "es" : { "stringUnit" : { "state" : "translated", "value" : "Humo" } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Fumo" } },
-        "de" : { "stringUnit" : { "state" : "translated", "value" : "Rauch" } },
-        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Fumée" } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "煙" } }
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slate"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pizarra"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ardósia"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schiefer"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ardoise"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スレート"
+          }
+        }
       }
     },
     "Snap to blur look" : {
       "localizations" : {
-        "en-GB" : { "stringUnit" : { "state" : "translated", "value" : "Snap to blur look" } },
-        "es" : { "stringUnit" : { "state" : "translated", "value" : "Aspecto del desenfoque al cerrar de golpe" } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Aparência do desfoque ao fechar rapidamente" } },
-        "de" : { "stringUnit" : { "state" : "translated", "value" : "Darstellung der Schnappunschärfe" } },
-        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Apparence du flou au claquement" } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "スナップぼかしの見た目" } }
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snap to blur look"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aspecto del desenfoque al cerrar de golpe"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aparência do desfoque ao fechar rapidamente"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Darstellung der Schnappunschärfe"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apparence du flou au claquement"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スナップぼかしの見た目"
+          }
+        }
       }
     },
     "Without a readable lid sensor, Go dark wakes when you type or use the trackpad or mouse." : {
       "localizations" : {
-        "en-GB" : { "stringUnit" : { "state" : "translated", "value" : "Without a readable lid sensor, Go dark wakes when you type or use the trackpad or mouse." } },
-        "es" : { "stringUnit" : { "state" : "translated", "value" : "Sin un sensor de tapa legible, Apagar se desactiva al escribir o usar el trackpad o el ratón." } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Sem um sensor da tampa legível, Escurecer é desativado ao escrever ou usar o trackpad ou o mouse." } },
-        "de" : { "stringUnit" : { "state" : "translated", "value" : "Ohne auslesbaren Deckelsensor wird Abdunkeln durch Tippen oder die Verwendung von Trackpad oder Maus beendet." } },
-        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Sans capteur de fermeture lisible, Assombrir se désactive lorsque vous tapez ou utilisez le trackpad ou la souris." } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "読み取れる蓋センサーがない場合、入力またはトラックパッドやマウスの使用で画面の暗転が解除されます。" } }
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Without a readable lid sensor, Go dark wakes when you type or use the trackpad or mouse."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin un sensor de tapa legible, Apagar se desactiva al escribir o usar el trackpad o el ratón."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem um sensor da tampa legível, Apagar é desativado ao digitar ou usar o trackpad ou o mouse."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne auslesbaren Deckelsensor wird Verdunkeln durch Tippen oder die Verwendung von Trackpad oder Maus beendet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans capteur du couvercle lisible, Tout éteindre se désactive lorsque vous tapez ou utilisez le trackpad ou la souris."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "読み取れるふたのセンサーがない場合、入力またはトラックパッドやマウスの使用で消灯が解除されます。"
+          }
+        }
       }
     }
   },

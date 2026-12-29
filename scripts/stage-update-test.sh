@@ -54,7 +54,8 @@ fi
 stage() {
     DIMMER_VERSION="$1" DIMMER_BUILD="$2" "$ROOT/scripts/build-app.sh" > "$W/build-$1.log" 2>&1
     mkdir -p "$3"
-    ditto "$ROOT/build/Dimmer.app" "$3/Dimmer.app"
+    local app; app="$(sed -n 's/^Built //p' "$W/build-$1.log")"
+    ditto "${app:?}" "$3/Dimmer.app"
     local plist="$3/Dimmer.app/Contents/Info.plist"
     plutil -replace CFBundleIdentifier -string "$STAGING_ID" "$plist"
     plutil -replace SUPublicEDKey -string "$TEST_PUBLIC" "$plist"
@@ -65,12 +66,11 @@ stage() {
 }
 
 dmg() {
-    local root="$W/dmgroot-$2"
+    local root; root="$(mktemp -d "$W/dmgroot-$2.XXXXXX")/root"
     mkdir -p "$root" "$(dirname "$3")"
     ditto "$1" "$root/Dimmer.app"
     ln -s /Applications "$root/Applications"
     hdiutil create -volname "Dimmer $2" -srcfolder "$root" -fs HFS+ -format UDZO -ov "$3" >/dev/null
-    rm -rf -- "${root:?}"
 }
 
 # A copy of the 1.3.0 bundle under its own bundle ID: Sparkle keys its installer session by bundle ID, and a

@@ -394,10 +394,12 @@ struct SettingsView: View {
                 description = ""
             } else if !controller.hasLidAngle {
                 description = L10n.string("Waiting for the lid sensor.")
+            } else if controller.keyboardControlFailed {
+                description = ""
             } else {
                 description = controller.keyboardYielded
                     ? L10n.string("Screen and privacy control continue. Choose Resume keyboard dimming in the menu bar panel to reconnect the keyboard.")
-                    : L10n.string("Screen and privacy control continue. Pause and resume to reconnect the keyboard.")
+                    : ""
             }
         } else {
             switch (controller.dimsKeyboard, controller.dimsScreen) {
@@ -449,6 +451,7 @@ struct SettingsView: View {
                     .font(.system(size: 11).monospacedDigit())
                     .foregroundStyle(secondaryText)
                     .frame(width: 24, alignment: .leading)
+                    .accessibilityHidden(true)
             }
             .frame(width: controlWidth, alignment: .leading)
             .overlay(alignment: .bottomLeading) {
@@ -853,10 +856,11 @@ struct TintSettingRow: View {
                 .accessibilityValue(AccessibilityReadout.value(value.wrappedValue, unit: "%"))
                 .accessibilityHint(AccessibilityReadout.range(0...100, unit: "%"))
                 PrivacyNumberField(title: accessibilityTitle, value: value, range: 0...100, step: 1, unit: "%")
-                Text("%")
+                Text(L10n.displayUnit("%"))
                     .font(.system(size: 11).monospacedDigit())
                     .foregroundStyle(secondaryText)
                     .frame(width: 24, alignment: .leading)
+                    .accessibilityHidden(true)
             }
             .frame(width: controlWidth, alignment: .leading)
             .overlay(alignment: .bottomLeading) {

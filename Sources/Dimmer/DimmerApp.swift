@@ -118,6 +118,7 @@ final class DimmerAppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValida
             Task { @MainActor in
                 self?.sleeping = false
                 self?.features.holdAngleLanes("sleep", false)
+                self?.features.resumeKeepAwakeAfterSleep()
                 self?.restartShortcuts()
                 self?.controller.resumeAfterWake()
             }

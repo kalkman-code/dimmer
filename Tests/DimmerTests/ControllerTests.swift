@@ -4,6 +4,224 @@ import XCTest
 
 @MainActor
 final class ControllerTests: XCTestCase {
+    func testKeyboardWriteMismatchDoesNotStopScreenDimmingAndRecoversOnNextPoll() throws {
+        let devices = TestHardware()
+        defer { devices.cleanUp() }
+        let worker = devices.worker()
+        let gate = PollGeneration()
+        var detector = SnapDetector()
+
+        devices.sensor.angle = 110
+        _ = try devices.poll(worker, gate: gate, detector: &detector)
+        devices.keyboard.writeOffset = 0.2
+        devices.sensor.angle = 80
+
+        let failedKeyboard = try devices.poll(worker, gate: gate, detector: &detector)
+
+        XCTAssertNil(failedKeyboard.written)
+        XCTAssertEqual(failedKeyboard.keyboardStatus,
+                       L10n.string("Keyboard dimming failed; retrying automatically. Screen and privacy control continue."))
+        XCTAssertLessThan(devices.display.brightness, 0.6)
+
+        XCTAssertNil(try devices.poll(worker, gate: gate, detector: &detector).written)
+        Thread.sleep(forTimeInterval: 2.1)
+        devices.keyboard.writeOffset = 0
+        let recovered = try devices.poll(worker, gate: gate, detector: &detector)
+
+        XCTAssertNotNil(recovered.written)
+        XCTAssertLessThan(devices.keyboard.brightness, 1)
+        XCTAssertLessThan(devices.display.brightness, 0.6)
+    }
+
+    func testKeyboardFailureRecoversImmediatelyAfterWake() async throws {
+        let devices = TestHardware()
+        defer { devices.cleanUp() }
+        devices.sensor.angle = 110
+        devices.keyboard.writeOffset = 0.2
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let controller = DimmerController(defaults: defaults, hardware: devices.worker())
+        defer { controller.stop() }
+
+        let failed = expectation(description: "The keyboard failure is reported while screen dimming continues")
+        let waitForFailure = Task { @MainActor in
+            while !controller.keyboardControlFailed { try await Task.sleep(nanoseconds: 20_000_000) }
+            failed.fulfill()
+        }
+        controller.start()
+        await fulfillment(of: [failed], timeout: 4)
+        waitForFailure.cancel()
+        XCTAssertTrue(controller.sensorPollTimerScheduled)
+
+        devices.keyboard.writeOffset = 0
+        devices.sensor.angle = 80
+        controller.prepareForSleep()
+        controller.resumeAfterWake()
+        let recovered = expectation(description: "Wake retries keyboard control without Pause and Resume")
+        let waitForRecovery = Task { @MainActor in
+            while controller.keyboardControlFailed { try await Task.sleep(nanoseconds: 20_000_000) }
+            recovered.fulfill()
+        }
+        await fulfillment(of: [recovered], timeout: 4)
+        waitForRecovery.cancel()
+        XCTAssertLessThan(devices.keyboard.brightness, 1)
+    }
+
+    func testFailedDisablingAutomaticModeDoesNotReadAsUserYieldOnRetry() throws {
+        let devices = TestHardware()
+        defer { devices.cleanUp() }
+        var now = Date()
+        let worker = devices.worker(now: { now })
+        let gate = PollGeneration()
+        var detector = SnapDetector()
+        let failureMessage = L10n.string("Keyboard dimming failed; retrying automatically. Screen and privacy control continue.")
+
+        devices.keyboard.brightness = 0.8
+        devices.keyboard.automatic = true
+        devices.keyboard.failsDisablingAutomatic = true
+        devices.sensor.angle = 80
+
+        let firstFailure = try devices.poll(worker, gate: gate, detector: &detector)
+        XCTAssertNil(firstFailure.written)
+        XCTAssertEqual(firstFailure.keyboardStatus, failureMessage)
+
+        now = now.addingTimeInterval(2.1)
+        let secondFailure = try devices.poll(worker, gate: gate, detector: &detector)
+        XCTAssertNil(secondFailure.written)
+        XCTAssertEqual(secondFailure.keyboardStatus, failureMessage)
+
+        now = now.addingTimeInterval(30.1)
+        devices.keyboard.failsDisablingAutomatic = false
+        let recovered = try devices.poll(worker, gate: gate, detector: &detector)
+        XCTAssertNil(recovered.keyboardStatus)
+        XCTAssertNotNil(recovered.written)
+        XCTAssertFalse(devices.keyboard.automatic)
+        XCTAssertLessThan(devices.keyboard.brightness, 0.8)
+
+        worker.restoreAndClose()
+        XCTAssertTrue(devices.keyboard.automatic)
+        XCTAssertEqual(devices.keyboard.brightness, 0.8, accuracy: 0.001)
+    }
+
+    func testRetryDuringGoDarkDoesNotOverwriteKeyPress() throws {
+        let devices = TestHardware()
+        defer { devices.cleanUp() }
+        var now = Date()
+        let worker = devices.worker(now: { now })
+        let gate = PollGeneration()
+        var detector = SnapDetector()
+        let yieldMessage = L10n.string("Keyboard brightness changed outside Dimmer; control paused to respect it.")
+
+        devices.sensor.angle = 110
+        _ = try devices.poll(worker, gate: gate, detector: &detector)
+
+        devices.keyboard.writeOffset = 0.2
+        let failedDark = try devices.poll(worker, gate: gate, detector: &detector, darkness: 1)
+        XCTAssertNil(failedDark.written)
+
+        devices.keyboard.writeOffset = 0
+        devices.keyboard.brightness = 0.3125
+        now = now.addingTimeInterval(2.1)
+
+        let retriedDark = try devices.poll(worker, gate: gate, detector: &detector, darkness: 1)
+        XCTAssertNil(retriedDark.written)
+        XCTAssertEqual(retriedDark.keyboardStatus, yieldMessage)
+        XCTAssertEqual(devices.keyboard.brightness, 0.3125, accuracy: 0.001)
+
+        _ = try devices.poll(worker, gate: gate, detector: &detector, darkness: 1)
+        XCTAssertEqual(devices.keyboard.brightness, 0.3125, accuracy: 0.001)
+
+        let woken = try devices.poll(worker, gate: gate, detector: &detector, darkness: 0)
+        XCTAssertEqual(woken.keyboardStatus, yieldMessage)
+        XCTAssertEqual(devices.keyboard.brightness, 0.3125, accuracy: 0.001)
+
+        let sensorlessDevices = TestHardware()
+        defer { sensorlessDevices.cleanUp() }
+        var sensorlessNow = Date()
+        let sensorlessWorker = sensorlessDevices.worker(now: { sensorlessNow })
+
+        sensorlessDevices.keyboard.writeOffset = 0.2
+        _ = try sensorlessWorker.darkTick(darkness: 1, generation: gate.current, gate: gate)
+
+        sensorlessDevices.keyboard.writeOffset = 0
+        sensorlessDevices.keyboard.brightness = 0.4375
+        sensorlessNow = sensorlessNow.addingTimeInterval(2.1)
+
+        _ = try sensorlessWorker.darkTick(darkness: 1, generation: gate.current, gate: gate)
+        XCTAssertEqual(sensorlessDevices.keyboard.brightness, 0.4375, accuracy: 0.001)
+        XCTAssertTrue(try sensorlessWorker.darkTick(darkness: 0, generation: gate.current, gate: gate))
+        XCTAssertEqual(sensorlessDevices.keyboard.brightness, 0.4375, accuracy: 0.001)
+    }
+
+    func testWakeResetsTwoSecondKeyboardBackoff() throws {
+        let devices = TestHardware()
+        defer { devices.cleanUp() }
+        var now = Date()
+        let worker = devices.worker(now: { now })
+        let gate = PollGeneration()
+        var detector = SnapDetector()
+
+        devices.sensor.angle = 80
+        devices.keyboard.writeOffset = 0.2
+        _ = try devices.poll(worker, gate: gate, detector: &detector)
+
+        worker.restoreAndClose(resetKeyboardYield: false)
+        worker.retryKeyboardControlNow()
+
+        // A failure immediately on wake must start a fresh 2 s backoff rather than escalating to 30 s.
+        devices.sensor.angle = 80
+        let postWakeFailure = try devices.poll(worker, gate: gate, detector: &detector)
+        XCTAssertNil(postWakeFailure.written)
+
+        devices.keyboard.writeOffset = 0
+        now = now.addingTimeInterval(1.0)
+        XCTAssertNil(try devices.poll(worker, gate: gate, detector: &detector).written)
+
+        now = now.addingTimeInterval(1.1)
+        let recovered = try devices.poll(worker, gate: gate, detector: &detector)
+        XCTAssertNotNil(recovered.written)
+        XCTAssertNil(recovered.keyboardStatus)
+
+        // Waking from sensorless Go dark also clears its 2 s keyboard backoff immediately.
+        let sensorlessDevices = TestHardware()
+        defer { sensorlessDevices.cleanUp() }
+        var sensorlessNow = Date()
+        let sensorlessWorker = sensorlessDevices.worker(now: { sensorlessNow })
+
+        _ = try sensorlessWorker.darkTick(darkness: 0.5, generation: gate.current, gate: gate)
+        sensorlessDevices.keyboard.writeOffset = 0.2
+        _ = try sensorlessWorker.darkTick(darkness: 1, generation: gate.current, gate: gate)
+
+        sensorlessDevices.keyboard.writeOffset = 0
+        sensorlessNow = sensorlessNow.addingTimeInterval(0.2)
+        XCTAssertTrue(try sensorlessWorker.darkTick(darkness: 0, generation: gate.current, gate: gate))
+        XCTAssertEqual(sensorlessDevices.keyboard.brightness, 0.8, accuracy: 0.001)
+    }
+
+    func testGoDarkDoesNotWaitOutKeyboardBackoff() throws {
+        let devices = TestHardware()
+        defer { devices.cleanUp() }
+        var now = Date()
+        let worker = devices.worker(now: { now })
+        let gate = PollGeneration()
+        var detector = SnapDetector()
+
+        devices.sensor.angle = 80
+        devices.keyboard.writeOffset = 0.2
+        _ = try devices.poll(worker, gate: gate, detector: &detector)
+        now = now.addingTimeInterval(2.1)
+        _ = try devices.poll(worker, gate: gate, detector: &detector)
+
+        // Still inside the 30 s normal-dimming backoff when Go dark begins.
+        devices.keyboard.writeOffset = 0
+        now = now.addingTimeInterval(0.2)
+        let dark = try devices.poll(worker, gate: gate, detector: &detector, darkness: 1)
+        XCTAssertEqual(dark.written, 0)
+        XCTAssertEqual(devices.keyboard.brightness, 0)
+        XCTAssertNil(dark.keyboardStatus)
+    }
+
     func testFirstPartialCloseAfterLaunchAndWakeDimsBothOutputs() throws {
         let devices = TestHardware()
         defer { devices.cleanUp() }
@@ -241,7 +459,7 @@ final class ControllerTests: XCTestCase {
         devices.sensor.angle = 70
         let dimmed = try devices.poll(worker, gate: gate, detector: &detector)
         let dark = try devices.poll(worker, gate: gate, detector: &detector, darkness: 0.5)
-        XCTAssertEqual(dark.brightness, dimmed.brightness * 0.5, accuracy: 0.001)
+        XCTAssertEqual(try XCTUnwrap(dark.brightness), try XCTUnwrap(dimmed.brightness) * 0.5, accuracy: 0.001)
         XCTAssertEqual(try XCTUnwrap(dark.displayBrightness), try XCTUnwrap(dimmed.displayBrightness) * 0.5, accuracy: 0.001)
     }
 
@@ -254,7 +472,7 @@ final class ControllerTests: XCTestCase {
         devices.sensor.angle = 70
         let half = try devices.poll(worker, gate: gate, detector: &detector, darkness: 0.5,
                                     dimsKeyboard: false, dimsScreen: false)
-        XCTAssertEqual(half.brightness, 0.4, accuracy: 0.001)
+        XCTAssertEqual(try XCTUnwrap(half.brightness), 0.4, accuracy: 0.001)
         XCTAssertEqual(try XCTUnwrap(half.displayBrightness), 0.3, accuracy: 0.001)
         _ = try devices.poll(worker, gate: gate, detector: &detector, darkness: 1,
                              dimsKeyboard: false, dimsScreen: false)
@@ -294,7 +512,7 @@ final class ControllerTests: XCTestCase {
                              dimsKeyboard: false, dimsScreen: false)
         devices.sensor.angle = 70
         let switched = try devices.poll(worker, gate: gate, detector: &detector, darkness: 0.5)
-        XCTAssertEqual(switched.brightness, 0.4, accuracy: 0.001)
+        XCTAssertEqual(try XCTUnwrap(switched.brightness), 0.4, accuracy: 0.001)
         XCTAssertEqual(try XCTUnwrap(switched.displayBrightness), 0.3, accuracy: 0.001)
     }
 
@@ -588,17 +806,32 @@ final class ControllerTests: XCTestCase {
 
     func testNearShutKeyPressNeverSendsTheOpenLevelToMax() {
         let range = DimRange.screenDefault
+        for (open, angle, changed) in [(0.8125, 71.0, 0.4375), (0.5, 70.0, 0.09375)] {
+            var logic = DisplayDimmingLogic()
+            _ = logic.update(angle: 110, current: open, range: range)
+            guard case .dim(let target, _) = logic.update(angle: angle, current: open, range: range) else { return XCTFail() }
+            logic.markWritten(target)
+            guard case .dim(let kept, _) = logic.update(angle: angle, current: changed, range: range) else { return XCTFail() }
+            XCTAssertEqual(kept, changed, accuracy: 0.0001)
+            logic.markWritten(kept)
+            guard case .dim(let nearlyOpen, _) = logic.update(angle: 98, current: kept, range: range) else { return XCTFail() }
+            XCTAssertLessThanOrEqual(nearlyOpen, open)
+            XCTAssertGreaterThan(nearlyOpen, kept)
+            XCTAssertEqual(logic.prepareRestore(), open)
+        }
+    }
+
+    func testInvertedRangeCapsMidCloseAnchorScalingAtFullBrightness() {
+        let range = DimRange(lowAngle: 68, lowLevel: 1, highAngle: 100, highLevel: 0.2)
         var logic = DisplayDimmingLogic()
-        _ = logic.update(angle: 110, current: 0.8125, range: range)
-        guard case .dim(let target, _) = logic.update(angle: 71, current: 0.8125, range: range) else { return XCTFail() }
+        _ = logic.update(angle: 110, current: 0.6, range: range)
+        guard case .dim(let target, _) = logic.update(angle: 84, current: 0.6, range: range) else { return XCTFail() }
         logic.markWritten(target)
-        guard case .dim(let kept, _) = logic.update(angle: 71, current: 0.4375, range: range) else { return XCTFail() }
-        XCTAssertEqual(kept, 0.4375, accuracy: 0.0001)
+        guard case .dim(let kept, _) = logic.update(angle: 84, current: 0.9, range: range) else { return XCTFail() }
+        XCTAssertEqual(kept, 0.9, accuracy: 0.0001)
         logic.markWritten(kept)
-        guard case .dim(let nearlyOpen, _) = logic.update(angle: 98, current: kept, range: range) else { return XCTFail() }
-        XCTAssertLessThanOrEqual(nearlyOpen, 0.8125)
-        XCTAssertGreaterThan(nearlyOpen, kept)
-        XCTAssertEqual(logic.prepareRestore(), 0.8125)
+        XCTAssertEqual(logic.update(angle: 68, current: kept, range: range), .dim(target: 1, override: false))
+        XCTAssertEqual(logic.prepareRestore(), 0.6)
     }
 
     func testDisplayBaselineWaitsForOpenAndUsesIndependentRange() {
@@ -634,6 +867,40 @@ final class ControllerTests: XCTestCase {
         XCTAssertTrue(zip([0.1] + values, values).allSatisfy { abs($1 - $0) <= 0.04 + 0.000_000_1 })
     }
 
+    func testRampPlannerSkipsFloatReadbackNoiseButKeepsSmallBrightnessChanges() {
+        for target in [0.0, 0.1, 0.5, 0.9, 1.0] {
+            let reported = Float(target)
+            for readback in [reported.nextDown, reported, reported.nextUp] where (0...1).contains(readback) {
+                XCTAssertTrue(DisplayRampPlanner.values(from: Double(readback), to: target, maximumStep: 0.04).isEmpty,
+                              "Float readback \(readback) should count as target \(target)")
+            }
+        }
+        for (current, target) in [(0.0, 0.000_001), (0.5, 0.500_001), (0.5, 0.499_999), (1.0, 0.999_999)] {
+            XCTAssertEqual(DisplayRampPlanner.values(from: current, to: target, maximumStep: 0.04), [target])
+        }
+    }
+
+    func testStationaryDisplayDoesNotRewriteFloatQuantisedReadbackOnEveryPoll() throws {
+        let devices = TestHardware()
+        defer { devices.cleanUp() }
+        let worker = devices.worker()
+        let gate = PollGeneration()
+        var detector = SnapDetector()
+        _ = try devices.poll(worker, gate: gate, detector: &detector, dimsKeyboard: false)
+        devices.sensor.angle = 84
+        _ = try devices.poll(worker, gate: gate, detector: &detector, dimsKeyboard: false)
+        let readback = Double(Float(devices.display.brightness))
+        XCTAssertNotEqual(readback, devices.display.brightness)
+        var writes = 0
+        devices.display.onWrite = { _ in writes += 1 }
+        for _ in 0..<10 {
+            devices.display.brightness = readback
+            let result = try devices.poll(worker, gate: gate, detector: &detector, dimsKeyboard: false)
+            XCTAssertNotNil(result.displayBrightness)
+        }
+        XCTAssertEqual(writes, 0)
+    }
+
     func testRampPlannerIsMonotonicInEitherDirection() {
         let rising = DisplayRampPlanner.values(from: 0.2, to: 0.9, maximumStep: 0.08)
         let falling = DisplayRampPlanner.values(from: 0.9, to: 0.2, maximumStep: 0.08)
@@ -666,15 +933,18 @@ final class TestHardware {
         var automatic = false
         var automaticAmbientBrightness: Double?
         var ignoresWritesWhileIdleDimmed = false
+        var failsDisablingAutomatic = false
+        var writeOffset = 0.0
         var writes: [Double] = []
         func read() throws -> (brightness: Double, automatic: Bool) { (brightness, automatic) }
         func write(_ value: Double) throws -> Double {
             writes.append(value)
             if isIdleDimmed && ignoresWritesWhileIdleDimmed { return brightness }
-            brightness = value
-            return value
+            brightness = value + writeOffset
+            return brightness
         }
         func setAutomatic(_ enabled: Bool) {
+            if !enabled && failsDisablingAutomatic { return }
             automatic = enabled
             if enabled, let automaticAmbientBrightness { brightness = automaticAmbientBrightness }
         }
@@ -683,16 +953,24 @@ final class TestHardware {
     final class Display: DisplayBrightnessControlling {
         var brightness = 0.6
         var onWrite: ((Double) -> Void)?
+        var readbackAfterWrite: ((Double) -> Double)?
+        var writeError: Error?
         var displayID: UInt32 { 0 }
         func read() throws -> Double { brightness }
         func write(_ value: Double) throws -> Double {
             onWrite?(value)
-            brightness = min(max(value, 0), 1)
+            if let writeError { throw writeError }
+            let target = min(max(value, 0), 1)
+            brightness = readbackAfterWrite?(target) ?? target
+            guard abs(brightness - target) <= 0.035 else {
+                throw DisplayBrightnessError.brightnessReadbackMismatch(actual: brightness)
+            }
             return brightness
         }
         func setGammaScale(_ factor: Double) throws {}
         func clearCapturedGamma() {}
-        func restoreGamma() {}
+        var gammaRestores = 0
+        func restoreGamma() { gammaRestores += 1 }
     }
 
     let sensor = Sensor()
@@ -702,12 +980,13 @@ final class TestHardware {
     var keyboardJournal: RecoveryJournal? { RecoveryJournal.load(from: directory.appendingPathComponent("keyboard.json")) }
     private var sampleTime = 0.0
 
-    func worker() -> HardwareWorker {
+    func worker(now: @escaping () -> Date = Date.init) -> HardwareWorker {
         try! FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         return HardwareWorker(makeSensor: { self.sensor }, makeBacklight: { self.keyboard },
                               makeDisplay: { self.display },
                               keyboardJournalURL: directory.appendingPathComponent("keyboard.json"),
-                              displayJournalURL: directory.appendingPathComponent("display.json"))
+                              displayJournalURL: directory.appendingPathComponent("display.json"),
+                              now: now)
     }
 
     func poll(_ worker: HardwareWorker, gate: PollGeneration, detector: inout SnapDetector,

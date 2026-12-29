@@ -16,6 +16,8 @@ Dimmer leaves the Mac’s automatic screen brightness setting alone. While the l
 
 If you change keyboard brightness yourself with the keys or Control Centre, Dimmer steps aside with the keyboard and says so in its panel; one press of a brightness key is always enough, even close to Dimmer's own level. Screen dimming, the privacy veil and Go dark carry on. Choose Resume keyboard dimming in the menu bar panel to hand the keyboard back to Dimmer. If automatic keyboard brightness was on, it returns at the level you chose.
 
+If keyboard control fails, Dimmer reports the error and retries automatically after 2 seconds, then every 30 seconds while it remains unavailable. Screen dimming continues to follow the lid. Waking the Mac triggers an immediate keyboard retry.
+
 When macOS dims the keyboard for inactivity, Dimmer leaves it dark and lets macOS bring it back. While paused, Dimmer finishes keyboard restoration when input wakes the backlight. If you quit while the keyboard is idle-dimmed, Dimmer restores your brightness anyway. If the hardware ignores it, Dimmer keeps the recovery record so reopening the app finishes it.
 
 When you pause or quit Dimmer, or the Mac goes to sleep, it restores the keyboard backlight to the way it found it, including automatic brightness. It also restores the screen brightness when paused or quit, and when the lid is fully open again.
@@ -30,9 +32,9 @@ About opens a local window. Report a bug opens that window and the GitHub issue 
 
 ## Updates
 
-Dimmer 1.3 and later update through [Sparkle](https://sparkle-project.org) 2.10.0. Earlier versions have no updater, so 1.2.1 and before are updated to 1.4.3 by hand, once.
+Dimmer 1.3 and later update through [Sparkle](https://sparkle-project.org) 2.10.0. Earlier versions have no updater, so 1.2.1 and before are updated to 1.4.4 by hand, once.
 
-Nothing is checked until you agree. On Dimmer's second launch Sparkle asks whether to check for updates automatically; Settings → Updates changes that answer at any time. With automatic checks on, Dimmer fetches `https://kalkmancode.co.uk/dimmer/appcast.xml` once a day while it is running. Check for updates…, in the app menu, the menu bar icon's right-click menu and the panel's More menu, or Check now in Settings → Updates, checks once whenever you choose it; Settings also shows when Dimmer last checked. The request is a plain HTTPS GET: it carries your IP address, an `Accept-Language` header with your preferred languages and a User-Agent of the form `Dimmer/1.4.3 Sparkle/2.10.0`, and no identifier or system profile, which is switched off. Cloudflare serves the feed for kalkmancode.co.uk; an update itself downloads from Dimmer's GitHub releases.
+Nothing is checked until you agree. On Dimmer's second launch Sparkle asks whether to check for updates automatically; Settings → Updates changes that answer at any time. With automatic checks on, Dimmer fetches `https://kalkmancode.co.uk/dimmer/appcast.xml` once a day while it is running. Check for updates…, in the app menu, the menu bar icon's right-click menu and the panel's More menu, or Check now in Settings → Updates, checks once whenever you choose it; Settings also shows when Dimmer last checked. The request is a plain HTTPS GET: it carries your IP address, an `Accept-Language` header with your preferred languages and a User-Agent of the form `Dimmer/1.4.4 Sparkle/2.10.0`, and no identifier or system profile, which is switched off. Cloudflare serves the feed for kalkmancode.co.uk; an update itself downloads from Dimmer's GitHub releases.
 
 When a scheduled check finds an update, Dimmer does not throw a window in front of you. The panel shows Update available…, the right-click menu reads Update available… and Settings says an update is ready; choosing any of them brings Sparkle's update window forward with the release notes, where you install, skip that version or leave it for later. Install updates automatically is off by default and needs automatic checks on; when it is on, Sparkle downloads and installs signed updates without asking first.
 

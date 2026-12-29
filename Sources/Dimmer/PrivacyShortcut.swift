@@ -31,15 +31,3 @@ struct ShortcutReleaseTrigger {
 
     mutating func cancel() { pressed = false }
 }
-
-struct ManualPrivacyLift {
-    private var lowestAngle: Double?
-
-    init(angle: Double?) { lowestAngle = angle }
-
-    mutating func shouldClear(at angle: Double) -> Bool {
-        let lowest = min(lowestAngle ?? angle, angle)
-        lowestAngle = lowest
-        return angle - lowest >= SnapDetector.clearRise
-    }
-}

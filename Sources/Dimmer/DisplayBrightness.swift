@@ -7,7 +7,7 @@ enum DisplayBrightnessError: LocalizedError {
     case controlsUnavailable
     case brightnessReadFailed(Int32)
     case brightnessWriteFailed(Int32)
-    case brightnessReadbackMismatch
+    case brightnessReadbackMismatch(actual: Double)
     case invalidBrightness
 
     var errorDescription: String? {
@@ -63,7 +63,8 @@ enum DisplayRampPlanner {
     static func values(from current: Double, to target: Double, maximumStep: Double) -> [Double] {
         guard current.isFinite, target.isFinite, maximumStep.isFinite, maximumStep > 0 else { return [] }
         let distance = target - current
-        guard abs(distance) > 0 else { return [] }
+        // DisplayServices reads and writes Float; four ulps at 1 cover round-off across the 0...1 range.
+        guard abs(distance) > Double(Float.ulpOfOne) * 4 else { return [] }
         let steps = max(1, Int(ceil(abs(distance) / maximumStep)))
         return (1...steps).map { index in
             index == steps ? target : current + distance * Double(index) / Double(steps)
@@ -76,7 +77,6 @@ struct DisplayDimmingLogic {
         case capture(Double)
         case waitForOpen
         case dim(target: Double, override: Bool)
-        case restore(Double)
         case idle
     }
 
@@ -84,14 +84,15 @@ struct DisplayDimmingLogic {
     private(set) var isDimming = false
     private var overrideLogged = false
     private var lastWritten: Double?
-    private var adjustment: (angle: Double, level: Double, range: DimRange)?
+    private var midCloseAnchor: (angle: Double, level: Double, range: DimRange)?
 
-    mutating func update(angle: Double, current: Double, range: DimRange, darkness: Double = 0) -> Decision {
+    mutating func update(angle: Double, current: Double, range: DimRange, darkness: Double = 0,
+                         forceOutsideChange: Bool = false) -> Decision {
         if angle >= range.highAngle && darkness <= 0 {
             guard !isDimming else { return .idle }
             baseline = current
             lastWritten = nil
-            adjustment = nil
+            midCloseAnchor = nil
             return .capture(current)
         }
         // Go dark can start with the lid fully open or with screen dimming off, before anything was
@@ -101,21 +102,21 @@ struct DisplayDimmingLogic {
         guard baseline != nil else { return .waitForOpen }
         let lidLevel = angle >= range.highAngle ? 1 : range.level(at: angle)
         let factor = GoDark.level(lidLevel, darkness: darkness)
-        let outsideChange = lastWritten.map { !DisplayBrightnessTarget.owns(current: current, lastWritten: $0) } ?? false
+        let outsideChange = forceOutsideChange || (lastWritten.map { !DisplayBrightnessTarget.owns(current: current, lastWritten: $0) } ?? false)
         // A change made mid-close (brightness keys, ambient light) is kept where it was made: closing
         // further scales down from it, opening glides from it back to the open baseline. Rescaling the
         // baseline instead sent a near-shut key press to full brightness on reopen. A black screen
         // (factor 0) has nothing to scale from and stays enforced.
-        if adjustment?.range != range { adjustment = nil }
-        if outsideChange && darkness <= 0 && factor > 0 { adjustment = (angle, current, range) }
-        if let adjustment, range.level(at: adjustment.angle) <= 0 { self.adjustment = nil }
+        if midCloseAnchor?.range != range { midCloseAnchor = nil }
+        if outsideChange && darkness <= 0 && factor > 0 { midCloseAnchor = (angle, current, range) }
+        if let midCloseAnchor, range.level(at: midCloseAnchor.angle) <= 0 { self.midCloseAnchor = nil }
         let target: Double
-        if let adjustment, darkness <= 0 {
-            if angle >= adjustment.angle {
-                let progress = (angle - adjustment.angle) / max(range.highAngle - adjustment.angle, .ulpOfOne)
-                target = adjustment.level + (baseline! - adjustment.level) * min(progress, 1)
+        if let midCloseAnchor, darkness <= 0 {
+            if angle >= midCloseAnchor.angle {
+                let progress = (angle - midCloseAnchor.angle) / max(range.highAngle - midCloseAnchor.angle, .ulpOfOne)
+                target = midCloseAnchor.level + (baseline! - midCloseAnchor.level) * min(progress, 1)
             } else {
-                target = adjustment.level * factor / range.level(at: adjustment.angle)
+                target = midCloseAnchor.level * factor / range.level(at: midCloseAnchor.angle)
             }
         } else {
             target = DisplayBrightnessTarget.value(captured: baseline!, factor: factor)
@@ -124,6 +125,7 @@ struct DisplayDimmingLogic {
         if shouldLogOverride { overrideLogged = true }
         isDimming = true
         // lastWritten is left to markWritten: a ramp cancelled before its first step would otherwise read as a change.
+        // An inverted range can scale a mid-close anchor above full brightness.
         return .dim(target: min(max(target, 0), 1), override: shouldLogOverride)
     }
 
@@ -135,8 +137,8 @@ struct DisplayDimmingLogic {
         isDimming = false
         overrideLogged = false
         lastWritten = nil
-        adjustment = nil
-        return baseline.map { min(max($0, 0), 1) }
+        midCloseAnchor = nil
+        return baseline
     }
 
     mutating func reset() {
@@ -144,18 +146,21 @@ struct DisplayDimmingLogic {
         isDimming = false
         overrideLogged = false
         lastWritten = nil
-        adjustment = nil
+        midCloseAnchor = nil
     }
 }
 
-struct DisplayRecoveryJournal: Codable {
+struct DisplayRecoveryJournal: Codable, Equatable {
     var originalBrightness: Double
-    var lastWritten: Double
-    var pendingBrightness: Double? = nil
 
-    func owns(_ brightness: Double) -> Bool {
-        DisplayBrightnessTarget.owns(current: brightness, lastWritten: lastWritten) ||
-            (pendingBrightness.map { DisplayBrightnessTarget.owns(current: brightness, lastWritten: $0) } ?? false)
+    private enum FileKeys: String, CodingKey {
+        case originalBrightness, lastWritten
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: FileKeys.self)
+        try container.encode(originalBrightness, forKey: .originalBrightness)
+        try container.encode(originalBrightness, forKey: .lastWritten)
     }
 
     static var url: URL {
@@ -180,8 +185,6 @@ struct DisplayRecoveryJournal: Codable {
 
     private mutating func clampBrightness() {
         originalBrightness = min(max(originalBrightness, 0), 1)
-        lastWritten = min(max(lastWritten, 0), 1)
-        pendingBrightness = pendingBrightness.map { min(max($0, 0), 1) }
     }
 
     static func clear(at destination: URL? = nil) {
@@ -246,7 +249,9 @@ final class DisplayBrightness {
         let status = setBrightness(displayID, Float(target))
         guard status == 0 else { throw DisplayBrightnessError.brightnessWriteFailed(status) }
         let actual = try read()
-        guard abs(actual - target) <= 0.035 else { throw DisplayBrightnessError.brightnessReadbackMismatch }
+        guard abs(actual - target) <= 0.035 else {
+            throw DisplayBrightnessError.brightnessReadbackMismatch(actual: actual)
+        }
         return actual
     }
 

@@ -103,9 +103,8 @@ struct LaneHeader: View {
             }
             Spacer(minLength: 8)
             if isOn.wrappedValue { restoreControl }
-            Toggle(switchLabel, isOn: isOn)
-                .toggleStyle(.switch)
-                .labelsHidden()
+            LaneToggle(lane: lane, label: switchLabel, isOn: isOn, controller: controller, features: features,
+                       reading: controller.reading, lanes: features.laneReading)
         }
         .frame(minHeight: 34)
         .accessibilityElement(children: .contain)
@@ -180,5 +179,32 @@ private struct LaneLiveText: View {
             .font(.system(size: 11))
             .foregroundStyle(Color(hex: 0x9A9EA7))
             .accessibilityHidden(true)
+    }
+}
+
+struct LaneToggle: View {
+    let lane: AxisLane
+    let label: String
+    let isOn: Binding<Bool>
+    let controller: DimmerController
+    let features: DimmerFeatures
+    let reading: LidReading
+    let lanes: AngleLaneReading
+
+    var accessibilityValue: String {
+        guard isOn.wrappedValue else { return L10n.string("off") }
+        let live = lane.live(controller: controller, features: features, reading: reading, lanes: lanes)
+        return L10n.string("on, \(live)")
+    }
+
+    var body: some View {
+        #if DEBUG
+        let _ = BodyCount.hit("LaneToggle.\(lane)")
+        #endif
+        Toggle(label, isOn: isOn)
+            .toggleStyle(.switch)
+            .labelsHidden()
+            .accessibilityLabel(label)
+            .accessibilityValue(accessibilityValue)
     }
 }

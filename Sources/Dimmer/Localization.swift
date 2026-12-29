@@ -1,6 +1,10 @@
 import Foundation
 
 enum L10n {
+    private static var resourceBundle: Bundle {
+        Bundle.module
+    }
+
     #if DEBUG
     // Tests set this to lay the real views out in each translation inside one process; release builds omit it.
     nonisolated(unsafe) static var testLanguage: String?
@@ -9,10 +13,10 @@ enum L10n {
     #endif
 
     static var bundle: Bundle {
-        if let language = testLanguage, let path = Bundle.module.path(forResource: language, ofType: "lproj"), let table = Bundle(path: path) {
+        if let language = testLanguage, let path = resourceBundle.path(forResource: language, ofType: "lproj"), let table = Bundle(path: path) {
             return table
         }
-        return Bundle.module
+        return resourceBundle
     }
 
     static func string(_ key: String.LocalizationValue) -> String {

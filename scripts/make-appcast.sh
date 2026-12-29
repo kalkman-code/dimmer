@@ -55,11 +55,11 @@ fi
 # The app inside the DMG must carry the same public key and version, or users could never verify it.
 MOUNT="$(mktemp -d)"
 hdiutil attach -nobrowse -readonly -noautoopen -mountpoint "$MOUNT" "$DMG" >/dev/null
-trap 'hdiutil detach "$MOUNT" -quiet >/dev/null 2>&1 || true; rmdir "$MOUNT" 2>/dev/null || true' EXIT
+trap 'hdiutil detach "$MOUNT" -quiet >/dev/null 2>&1 || true' EXIT
 APP_KEY="$(plutil -extract SUPublicEDKey raw "$MOUNT/Dimmer.app/Contents/Info.plist" 2>/dev/null || true)"
 APP_VERSION="$(plutil -extract CFBundleShortVersionString raw "$MOUNT/Dimmer.app/Contents/Info.plist")"
 APP_BUILD="$(plutil -extract CFBundleVersion raw "$MOUNT/Dimmer.app/Contents/Info.plist")"
-hdiutil detach "$MOUNT" -quiet; rmdir "$MOUNT"; trap - EXIT
+hdiutil detach "$MOUNT" -quiet; trap - EXIT
 [ "$APP_KEY" = "$PUBLIC_KEY" ] || { echo "The app in $NAME does not carry the expected SUPublicEDKey" >&2; exit 1; }
 [ "$APP_VERSION" = "$VERSION" ] || { echo "The app in $NAME is version $APP_VERSION" >&2; exit 1; }
 
@@ -78,7 +78,7 @@ if [ "$STATUS" -ne 0 ]; then
     echo "generate_appcast failed (exit $STATUS). Its output is withheld because it can contain key material." >&2
     exit 1
 fi
-rm -rf "$OUT/old_updates"
+if [ -e "$OUT/old_updates" ]; then mv "$OUT/old_updates" "$(mktemp -d "$OUT.old_updates.XXXXXX")/"; fi
 
 swift "$ROOT/scripts/sparkle/verify-appcast.swift" "$OUT/appcast.xml" "$PUBLIC_KEY" "$OUT" "$TEMPLATE"
 echo "Appcast for $VERSION (build $APP_BUILD): $OUT/appcast.xml"

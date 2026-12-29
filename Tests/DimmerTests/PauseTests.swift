@@ -141,6 +141,10 @@ final class PauseTests: XCTestCase {
         defer { features.stop() }
         features.setAwakeDuration(.oneHour)
         let deadline = features.awakeDeadline
+        // The expiry timer does not run while the Mac sleeps; waking before the deadline keeps it, after it ends it.
+        features.resumeKeepAwakeAfterSleep(at: Date().addingTimeInterval(60))
+        XCTAssertEqual(features.awakeDuration, .oneHour)
+        XCTAssertEqual(features.awakeDeadline, deadline)
         XCTAssertNotNil(deadline)
         controller.pause(for: .fifteenMinutes)
         features.suspend(reason: "pause")
@@ -150,6 +154,9 @@ final class PauseTests: XCTestCase {
         XCTAssertTrue(controller.resumeIfPauseExpired())
         XCTAssertEqual(features.awakeDuration, .oneHour)
         XCTAssertEqual(features.awakeDeadline, deadline)
+        features.resumeKeepAwakeAfterSleep(at: Date().addingTimeInterval(7_200))
+        XCTAssertEqual(features.awakeDuration, .off)
+        XCTAssertNil(features.awakeDeadline)
     }
     // A timer that fired just before sleep queues its main-actor task; if that runs during sleep preparation it
     // must not restart polling. The deadline is honoured on wake instead.

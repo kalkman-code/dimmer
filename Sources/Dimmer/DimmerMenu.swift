@@ -136,5 +136,6 @@ private struct MenuReadouts: View {
             Text(value).monospacedDigit()
         }
         .font(.system(size: 11))
+        .accessibilityElement(children: .combine)
     }
 }

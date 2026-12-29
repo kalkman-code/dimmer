@@ -1,19 +1,7 @@
 import AppKit
 import Combine
-import IOKit.pwr_mgt
 import Observation
 import os
-
-@MainActor
-protocol PrivacyBlurOverlay: AnyObject {
-    func update(privacyBlur: Bool, strength: Double, smoke: Double, reduceTransparency: Bool)
-    func describe() -> String
-    func stop()
-}
-
-extension PrivacyBlurOverlay {
-    func describe() -> String { "visibility unavailable" }
-}
 
 // The angle lanes' live levels as Settings shows them, in whole percent, nil without a lid angle. Each changes only
 // when what is shown does, so a lid sample redraws only the readouts that move.
@@ -50,15 +38,17 @@ final class VeilTintSettings {
 @Observable
 @MainActor
 final class DimmerFeatures {
-    private(set) var awakeDuration: AwakeDuration = .off
-    var awakeUntilTime = Calendar.current.date(bySettingHour: 17, minute: 0, second: 0, of: .now) ?? .now {
-        didSet { if awakeDuration == .untilTime { applyAwakeAssertion() } }
+    var awakeDuration: AwakeDuration { keepAwake.awakeDuration }
+    var awakeUntilTime: Date {
+        get { keepAwake.awakeUntilTime }
+        set { keepAwake.awakeUntilTime = newValue }
     }
-    var keepsDisplayAwake = false {
-        didSet { if awakeDuration != .off { applyAwakeAssertion(preservingDeadline: true) } }
+    var keepsDisplayAwake: Bool {
+        get { keepAwake.keepsDisplayAwake }
+        set { keepAwake.keepsDisplayAwake = newValue }
     }
-    private(set) var awakeError: String?
-    private(set) var awakeDeadline: Date?
+    var awakeError: String? { keepAwake.awakeError }
+    var awakeDeadline: Date? { keepAwake.awakeDeadline }
 
     var privacyEnabled: Bool {
         didSet {
@@ -177,9 +167,7 @@ final class DimmerFeatures {
     @ObservationIgnored private(set) var lidAngle: Double?
     @ObservationIgnored let laneReading = AngleLaneReading()
 
-    @ObservationIgnored private var assertionID: IOPMAssertionID?
-    @ObservationIgnored private var expiryTask: Task<Void, Never>?
-    @ObservationIgnored private var awakeScheduleID = UUID()
+    @ObservationIgnored private let keepAwake = KeepAwake()
     @ObservationIgnored private var snapDetector = SnapDetector()
     @ObservationIgnored private var blurredAt: TimeInterval?
     @ObservationIgnored private var manualLift: ManualPrivacyLift?
@@ -439,8 +427,12 @@ final class DimmerFeatures {
     }
 
     func setAwakeDuration(_ duration: AwakeDuration) {
-        awakeDuration = duration
-        applyAwakeAssertion()
+        keepAwake.setAwakeDuration(duration)
+    }
+
+    // The expiry timer does not count time asleep, so a deadline that passed during sleep is applied on wake.
+    func resumeKeepAwakeAfterSleep(at date: Date = .now) {
+        keepAwake.resumeAfterSleep(at: date)
     }
 
     func stop() {
@@ -541,197 +533,5 @@ final class DimmerFeatures {
             CursorHider.show()
             logger.info("pointer shown")
         }
-    }
-
-    private func applyAwakeAssertion(preservingDeadline: Bool = false) {
-        let previousDeadline = preservingDeadline ? awakeDeadline : nil
-        expiryTask?.cancel()
-        expiryTask = nil
-        awakeScheduleID = UUID()
-        awakeDeadline = nil
-        if let assertionID {
-            IOPMAssertionRelease(assertionID)
-            self.assertionID = nil
-        }
-        awakeError = nil
-        guard awakeDuration != .off else { return }
-
-        let type = keepsDisplayAwake
-            ? kIOPMAssertionTypePreventUserIdleDisplaySleep as CFString
-            : kIOPMAssertionTypePreventUserIdleSystemSleep as CFString
-        var newAssertion: IOPMAssertionID = 0
-        let result = IOPMAssertionCreateWithDescription(
-            type,
-            L10n.string("Dimmer keep awake") as CFString,
-            L10n.string("Selected in the Dimmer menu bar panel") as CFString,
-            L10n.string("Keep the Mac awake") as CFString,
-            nil,
-            0,
-            nil,
-            &newAssertion
-        )
-        guard result == kIOReturnSuccess else {
-            awakeError = L10n.string("Could not create a keep-awake assertion (\(result)).")
-            awakeDuration = .off
-            return
-        }
-        assertionID = newAssertion
-
-        let deadline = previousDeadline ?? AwakeSchedule.deadline(
-            for: awakeDuration,
-            startedAt: Date(),
-            untilTime: awakeUntilTime
-        )
-        guard let deadline else { return }
-        awakeDeadline = deadline
-        let delay = deadline.timeIntervalSinceNow
-        guard delay > 0 else {
-            setAwakeDuration(.off)
-            return
-        }
-        let expectedDuration = awakeDuration
-        let expectedScheduleID = awakeScheduleID
-        expiryTask = Task { [weak self] in
-            do {
-                try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
-            } catch {
-                return
-            }
-            guard let self, self.awakeDuration == expectedDuration,
-                  self.awakeScheduleID == expectedScheduleID else { return }
-            self.setAwakeDuration(.off)
-        }
-    }
-}
-
-@MainActor
-private final class DimmerBlurOverlayManager: PrivacyBlurOverlay {
-    private var windows: [CGDirectDisplayID: DimmerBlurWindow] = [:]
-
-    func update(privacyBlur: Bool, strength: Double, smoke: Double, reduceTransparency: Bool) {
-        // Mirroring and some display adapters can report one display ID twice.
-        let activeScreens = Dictionary(
-            NSScreen.screens.compactMap { screen in screen.displayID.map { ($0, screen) } },
-            uniquingKeysWith: { first, _ in first }
-        )
-        for displayID in Array(windows.keys) where activeScreens[displayID] == nil {
-            windows.removeValue(forKey: displayID)?.close()
-        }
-        guard privacyBlur else {
-            dismiss()
-            return
-        }
-        for (displayID, screen) in activeScreens {
-            let window = windows[displayID] ?? makeWindow(screen: screen, displayID: displayID)
-            window.setFrame(screen.frame, display: false)
-            window.alphaValue = VeilAppearance.opacity(strength: strength, reduceTransparency: reduceTransparency)
-            window.isOpaque = reduceTransparency
-            window.backgroundColor = reduceTransparency ? VeilAppearance.opaqueColour(smoke: smoke) : .clear
-            window.blurView.update(smoke: smoke, reduceTransparency: reduceTransparency)
-            window.ignoresMouseEvents = true
-            if !window.isVisible { window.orderFrontRegardless() }
-        }
-    }
-
-    // For the log: what is really on screen, so a snap that shows nothing can be told apart from a
-    // detector that never fired. The sampler reads this in Release too.
-    func describe() -> String {
-        windows.values.map { window in
-            let server = (CGWindowListCopyWindowInfo([.optionIncludingWindow], CGWindowID(window.windowNumber))
-                as? [[String: Any]])?.first
-            func field(_ key: CFString) -> String { server?[key as String].map { "\($0)" } ?? "nil" }
-            let local: String = "visible=\(window.isVisible) onScreen=\(window.isOnActiveSpace) alpha=\(window.blurView.alphaValue)"
-                + " windowAlpha=\(window.alphaValue) occluded=\(!window.occlusionState.contains(.visible))"
-            let state: String = " frame=\(NSStringFromRect(window.frame)) blurState=\(window.blurView.state.rawValue)"
-                + " tint=\(window.blurView.tintAlpha)"
-            let remote: String = " server[onscreen=\(field(kCGWindowIsOnscreen)) alpha=\(field(kCGWindowAlpha))"
-                + " layer=\(field(kCGWindowLayer)) bounds=\(field(kCGWindowBounds))]"
-            return local + state + remote
-        }
-        .joined(separator: "; ").ifEmpty("no windows")
-    }
-
-    func dismiss() {
-        windows.values.forEach {
-            $0.orderOut(nil)
-            $0.alphaValue = 0
-        }
-    }
-
-    func stop() {
-        windows.values.forEach { $0.close() }
-        windows.removeAll()
-    }
-
-    private func makeWindow(screen: NSScreen, displayID: CGDirectDisplayID) -> DimmerBlurWindow {
-        let blurView = DimmerBlurView(frame: screen.frame)
-        let window = DimmerBlurWindow(
-            contentRect: screen.frame,
-            styleMask: .borderless,
-            backing: .buffered,
-            defer: false,
-            screen: screen
-        )
-        window.contentView = blurView
-        window.blurView = blurView
-        window.isOpaque = false
-        window.backgroundColor = .clear
-        window.hasShadow = false
-        window.ignoresMouseEvents = true
-        window.isReleasedWhenClosed = false
-        window.level = .screenSaver
-        window.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
-        windows[displayID] = window
-        return window
-    }
-}
-
-@MainActor
-private final class DimmerBlurWindow: NSWindow {
-    var blurView: DimmerBlurView!
-
-    override var canBecomeKey: Bool { false }
-    override var canBecomeMain: Bool { false }
-}
-
-@MainActor
-final class DimmerBlurView: NSVisualEffectView {
-    // Smoke: black laid over the same blur, so the veil darkens but still shows soft shapes beneath.
-    private let tint = NSView()
-
-    override init(frame frameRect: NSRect) {
-        super.init(frame: frameRect)
-        material = .hudWindow
-        blendingMode = .behindWindow
-        state = .active
-        wantsLayer = true
-        tint.wantsLayer = true
-        tint.layer?.backgroundColor = NSColor.black.cgColor
-        tint.alphaValue = 0
-        tint.frame = bounds
-        tint.autoresizingMask = [.width, .height]
-        addSubview(tint)
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) is not used")
-    }
-
-    var tintAlpha: CGFloat { tint.alphaValue }
-
-    func update(smoke: Double, reduceTransparency: Bool) {
-        tint.layer?.backgroundColor = reduceTransparency ? VeilAppearance.opaqueColour(smoke: smoke).cgColor : NSColor.black.cgColor
-        tint.alphaValue = reduceTransparency ? 1 : min(max(smoke, 0), 1) * SnapSettings.maximumSmoke
-    }
-}
-
-private extension String {
-    func ifEmpty(_ fallback: String) -> String { isEmpty ? fallback : self }
-}
-
-private extension NSScreen {
-    var displayID: CGDirectDisplayID? {
-        (deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value
     }
 }

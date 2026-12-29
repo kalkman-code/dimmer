@@ -234,6 +234,18 @@ struct SnapDetector {
     }
 }
 
+struct ManualPrivacyLift {
+    private var lowestAngle: Double?
+
+    init(angle: Double?) { lowestAngle = angle }
+
+    mutating func shouldClear(at angle: Double) -> Bool {
+        let lowest = min(lowestAngle ?? angle, angle)
+        lowestAngle = lowest
+        return angle - lowest >= SnapDetector.clearRise
+    }
+}
+
 // The session's idle counters need neither Accessibility nor Input Monitoring (checked on macOS 27.2);
 // NSEvent global key monitors stay silent without Accessibility, so they are not used.
 enum InputActivity {

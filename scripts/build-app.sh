@@ -2,7 +2,6 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-APP="$ROOT/build/Dimmer.app"
 # "-" is ad hoc. A Developer ID identity (the release path) adds the hardened runtime and secure timestamps.
 IDENTITY="${DIMMER_SIGN_IDENTITY:--}"
 
@@ -19,8 +18,9 @@ swift --version
 swift build -c release --product Dimmer --arch arm64 --arch x86_64
 BIN="$(swift build -c release --product Dimmer --arch arm64 --arch x86_64 --show-bin-path)/Dimmer"
 
-: "${APP:?}"
-rm -rf -- "${APP:?}"
+mkdir -p "$ROOT/build/apps.noindex"
+APP="$(mktemp -d "$ROOT/build/apps.noindex/Dimmer.XXXXXX")/Dimmer.app"
+rm -f "$ROOT/build/latest-app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
 install -m 755 "$BIN" "$APP/Contents/MacOS/Dimmer"
 if ! otool -l "$APP/Contents/MacOS/Dimmer" | grep -q '@executable_path/../Frameworks'; then
@@ -63,6 +63,7 @@ FW="$APP/Contents/Frameworks/Sparkle.framework/Versions/B"
 "${SIGN[@]}" "$APP/Contents/Frameworks/Sparkle.framework"
 "${SIGN[@]}" --identifier uk.co.kalkmancode.Dimmer "$APP"
 codesign --verify --deep --strict --verbose=2 "$APP"
+printf '%s\n' "$APP" > "$ROOT/build/latest-app"
 printf 'Built %s\n' "$APP"
 lipo -info "$APP/Contents/MacOS/Dimmer"
 lipo -info "$FW/Sparkle"

@@ -61,6 +61,7 @@ struct AboutView: View {
             HStack(spacing: 14) {
                 Image(nsImage: NSApplication.shared.applicationIconImage)
                     .resizable().frame(width: 56, height: 56)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(L10n.string("Dimmer")).font(.title2.weight(.semibold))
                     Text(L10n.string("Version \(details.version) · Build \(details.build)")).foregroundStyle(.secondary)
@@ -74,6 +75,11 @@ struct AboutView: View {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(details.text, forType: .string)
                 copied = true
+                // The button's new title is not read out by itself.
+                NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [
+                    .announcement: L10n.string("Details copied"),
+                    .priority: NSAccessibilityPriorityLevel.high.rawValue
+                ])
             }
             Text(L10n.string("Include these details in your report. Dimmer never sends them anywhere. Update checks, if you allow them, send kalkmancode.co.uk only your IP address, the Dimmer and Sparkle versions and your preferred language."))
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)

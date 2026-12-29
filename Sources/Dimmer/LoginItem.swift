@@ -21,7 +21,8 @@ final class LoginItem: ObservableObject {
 
     func refresh() {
         let current = SMAppService.mainApp.status
-        if current != status { errorMessage = nil }
+        guard current != status else { return }
+        errorMessage = nil
         status = current
     }
 

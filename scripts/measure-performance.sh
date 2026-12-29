@@ -119,7 +119,8 @@ if [[ "$STATE" == veil ]]; then
 fi
 kill -0 "$PID" 2>/dev/null || { printf 'Dimmer exited during sampling; discard this run.\n' >&2; exit 1; }
 
-if [[ -d "$ROOT/build/Dimmer.app" ]]; then du -sm "$ROOT/build/Dimmer.app" > "$OUT/app-size.txt"; fi
+APP="$(cat "$ROOT/build/latest-app" 2>/dev/null || true)"
+if [[ -d "$APP" ]]; then du -sm "$APP" > "$OUT/app-size.txt"; fi
 if [[ -f "$ROOT/build/Dimmer.dmg" ]]; then du -sm "$ROOT/build/Dimmer.dmg" > "$OUT/dmg-size.txt"; fi
 cat "$OUT/run.txt" "$OUT/process-means.txt" "$OUT/resource-means.txt"
 printf 'vmmap snapshot: %s\nRSS samples: %s\ntop samples: %s\n' \

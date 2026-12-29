@@ -427,7 +427,7 @@ struct LidAxisView: View {
                     if restoringFocus { DispatchQueue.main.async { focusedField = field } }
                 }
                 .frame(height: 14)
-                Text(L10n.displayUnit(unit)).foregroundStyle(secondary)
+                Text(L10n.displayUnit(unit)).foregroundStyle(secondary).accessibilityHidden(true)
             }
             .frame(width: width)
             .overlay(RoundedRectangle(cornerRadius: 3).stroke(privacyColour, lineWidth: 2).padding(-2))
